@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Jishnu V is a cybersecurity student interested in AI application security. Explore NextStep and LLM Sentinel.">
-  <meta name="theme-color" content="#101116">
+  <meta name="theme-color" content="#08090c">
   <title>Jishnu V | Cybersecurity</title>
   <link rel="stylesheet" href="style.css">
   <script src="motion.js" defer></script>
@@ -12,7 +12,7 @@
 <body id="top">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header shell">
-    <a class="wordmark" href="#top">Jishnu V</a>
+    <a class="wordmark" href="#top"><span aria-hidden="true"></span>Jishnu V</a>
     <nav aria-label="Main navigation">
       <a href="#work">Work</a>
       <a href="#about">About</a>
@@ -21,20 +21,22 @@
   </header>
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <img class="hero-art" src="assets/light-sculpture.webp" alt="" fetchpriority="high">
+      <div class="hero-scene" aria-hidden="true"><div class="hero-motion"><img class="hero-art" src="assets/obsidian-sculpture.webp" alt="" fetchpriority="high"></div></div>
       <div class="hero-content shell">
         <h1 id="hero-title">CYBERSECURITY</h1>
-        <p>I’m seeking a cybersecurity internship, with a focus on AI application security.</p>
-        <div class="actions">
-          <a class="button primary" href="#work">View my work <span aria-hidden="true">↓</span></a>
-          <a class="button secondary" href="Jishnu_V_Cybersecurity_Intern_Resume_Final.pdf" download>Download résumé</a>
+        <div class="hero-details">
+          <p>I’m seeking a cybersecurity internship, with a focus on AI application security.</p>
+          <div class="actions">
+            <a class="button primary" href="#work">View my work <span aria-hidden="true">↓</span></a>
+            <a class="button secondary" href="Jishnu_V_Cybersecurity_Intern_Resume_Final.pdf" download>Download résumé</a>
+          </div>
         </div>
       </div>
     </section>
     <section class="work shell section" id="work" aria-labelledby="work-title">
       <h2 id="work-title">Selected work</h2>
       <article class="project" data-reveal>
-        <img src="assets/nextstep.webp" alt="" width="900" height="600" loading="lazy">
+        <div class="project-frame"><img src="assets/nextstep.webp" alt="" width="900" height="600" loading="lazy"></div>
         <div class="project-copy">
           <p class="project-type">Student career guidance platform</p>
           <h3>NextStep</h3>
@@ -44,7 +46,7 @@
         </div>
       </article>
       <article class="project" data-reveal>
-        <img src="assets/llm-sentinel.webp" alt="" width="900" height="600" loading="lazy">
+        <div class="project-frame"><img src="assets/llm-sentinel.webp" alt="" width="900" height="600" loading="lazy"></div>
         <div class="project-copy">
           <p class="project-type">Rule-based prompt-screening gateway</p>
           <h3>LLM Sentinel</h3>
@@ -74,6 +76,7 @@
   </main>
   <footer class="site-footer shell">
     <a href="#top">Back to top ↑</a>
+    <button type="button" class="motion-toggle" hidden>Pause motion</button>
   </footer>
 </body>
 </html>
