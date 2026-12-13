@@ -71,12 +71,30 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
 .motion-toggle:hover { color: var(--paper); }
 
 @keyframes title-in { from { opacity: .42; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes image-pass { from { transform: translateY(-8%); } to { transform: translateY(8%); } }
-@keyframes rise { from { opacity: .58; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-.is-entering { animation: rise .8s ease-out both; }
-@supports (animation-timeline: view()) {
-  .project-frame img { animation: image-pass linear both; animation-timeline: view(); }
+@keyframes image-pass {
+  from { transform: translateY(calc(-1 * var(--pan-distance, 8%))); }
+  to { transform: translateY(var(--pan-distance, 8%)); }
 }
+@keyframes rise {
+  from { opacity: var(--reveal-opacity, .78); transform: translateY(var(--reveal-distance, 20px)); }
+  to { opacity: 1; transform: none; }
+}
+.project-frame { --reveal-opacity: .59; --reveal-distance: 26px; }
+.placements li { --reveal-distance: 11px; }
+.is-entering { animation: rise .65s cubic-bezier(.22,.61,.36,1) both; }
+@supports (animation-timeline: view()) and (animation-range: entry 0% entry 75%) {
+  [data-motion="on"] [data-reveal] {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 6% entry 78%;
+  }
+
+  [data-motion="on"] .project-frame img {
+    animation: image-pass linear both;
+    animation-timeline: view();
+  }
+}
+[data-reveal]:focus-within { animation: none !important; }
 [data-motion="off"] { scroll-behavior: auto; }
 [data-motion="off"] :is(.hero-content,.project-frame img,.is-entering) { animation: none; }
 @media (max-width: 48rem) {
@@ -85,7 +103,8 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
   .hero-art { object-position: 66% center; }
   .hero-details { flex-direction: column; align-items: start; }
   h1 { font-size: clamp(1.65rem, 11.4vw, 5.4rem); }
-  .project-frame { aspect-ratio: 1.48; }
+  [data-reveal] { --reveal-distance: 10px; }
+  .project-frame { aspect-ratio: 1.48; --pan-distance: 4%; --reveal-opacity: .72; }
   .project-copy, .about { display: block; }
   .project-copy > * + * { margin-top: .8rem; }
   .about h2 { margin-bottom: 1.5rem; }

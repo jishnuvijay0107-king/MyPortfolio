@@ -16,7 +16,10 @@ motionButton.addEventListener("click", () => {
 motionPreference.addEventListener("change", updateMotion);
 updateMotion();
 
-if ("IntersectionObserver" in window) {
+const hasScrollReveals = CSS.supports("animation-timeline: view()")
+  && CSS.supports("animation-range: entry 0% entry 75%");
+
+if (!hasScrollReveals && "IntersectionObserver" in window) {
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
