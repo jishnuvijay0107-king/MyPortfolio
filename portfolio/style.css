@@ -121,9 +121,29 @@ h2 { font-size: clamp(3.2rem, 8vw, 8.4rem); font-weight: 480; line-height: .98; 
 .project-copy { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: clamp(1.5rem, 6vw, 6rem); row-gap: .8rem; padding-top: clamp(1.15rem, 4vw, 3rem); }
 .project-type { grid-column: 1; align-self: end; color: var(--blue); font-size: .82rem; }
 h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4rem); line-height: .95; font-weight: 480; letter-spacing: -.073em; }
-.project-copy p:not(.project-type), .project-copy .text-link { grid-column: 2; }
+.project-copy p:not(.project-type), .project-link { grid-column: 2; }
 .project-copy p:not(.project-type), .about-copy p { color: var(--muted); font-size: clamp(1rem, 1.45vw, 1.14rem); line-height: 1.65; max-width: 62ch; }
-.text-link { display: inline-block; justify-self: start; width: fit-content; padding-block: .4rem; text-underline-offset: .35em; text-decoration-color: var(--blue); overflow-wrap: anywhere; }
+.project .project-link {
+  justify-self: start;
+  width: fit-content;
+  min-height: 3rem;
+  margin-top: .4rem;
+  padding-inline: 1.2rem;
+  font-size: .94rem;
+}
+.project-link:active { background: var(--blue); border-color: var(--blue); }
+.project:focus-within .project-frame::before { border-color: #a8c6ff8c; }
+
+@media (hover: hover) and (pointer: fine) {
+  .project:hover .project-frame::before { border-color: #a8c6ff8c; }
+  [data-motion="on"] .project-frame::before {
+    transition: border-color .3s ease-out;
+  }
+  [data-motion="on"] .project-frame img {
+    transition: scale .45s cubic-bezier(.2,.65,.3,1);
+  }
+  [data-motion="on"] .project:hover .project-frame img { scale: 1.025; }
+}
 
 .about-section { background: radial-gradient(ellipse at 14% 0%, #152141, #0c0e15 58%); border-top: 1px solid var(--line); }
 .about { display: grid; grid-template-columns: 1fr 1.02fr; gap: clamp(1.7rem, 5vw, 6rem); }
@@ -264,6 +284,7 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
   .work-trace { width: 58%; }
   .project-copy, .about { display: block; }
   .project-copy > * + * { margin-top: .8rem; }
+  .project .project-link { width: min(100%, 19rem); min-height: 3.25rem; margin-top: 1rem; }
   .about h2 { margin-bottom: 1.5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
