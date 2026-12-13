@@ -29,6 +29,7 @@
         <canvas class="hero-waves"></canvas>
       </div>
       <div class="hero-content shell">
+        <p class="hero-role">Cybersecurity student</p>
         <h1 id="hero-title">JISHNU V</h1>
         <div class="hero-details">
           <p>I’m seeking a cybersecurity internship, with a focus on AI application security.</p>
@@ -45,23 +46,31 @@
         <div class="work-trace" aria-hidden="true"><span></span></div>
         <h2 id="work-title" data-reveal>Selected work</h2>
       </div>
-      <article class="project project-nextstep">
+      <div class="project-index" aria-label="Jump to a project">
+        <a href="#nextstep">NextStep <span aria-hidden="true">↓</span></a>
+        <a href="#llm-sentinel">LLM Sentinel <span aria-hidden="true">↓</span></a>
+      </div>
+      <article class="project project-nextstep" id="nextstep" aria-labelledby="nextstep-title">
         <div class="project-frame" data-reveal><img src="assets/nextstep.webp" alt="" width="900" height="600" loading="lazy"></div>
         <div class="project-copy" data-reveal>
-          <p class="project-type">Student career guidance platform</p>
-          <h3>NextStep</h3>
-          <p>I designed and built a platform that recommends career paths and learning roadmaps based on a student’s course, year of study, and interests. Students can learn concepts, attempt challenges, track progress, and build projects.</p>
-          <p>I built the résumé builder, integrated Boss for learning and career questions, and checked functionality and responsiveness with Node.js tests and manual browser testing.</p>
+          <div class="project-heading">
+            <p class="project-type">Student career guidance platform</p>
+            <h3 id="nextstep-title">NextStep</h3>
+          </div>
+          <p>I built NextStep to help students turn their interests into a career plan. It recommends learning roadmaps based on their course, year of study, and interests, then helps them go from concepts to challenges and projects.</p>
+          <p>I built the résumé builder, integrated the Boss AI assistant, and tested functionality and responsiveness with Node.js and manual browser checks.</p>
           <a class="button primary project-link" href="https://nextstep-swart.vercel.app/">Open NextStep <span aria-hidden="true">↗</span></a>
         </div>
       </article>
-      <article class="project project-sentinel">
+      <article class="project project-sentinel" id="llm-sentinel" aria-labelledby="sentinel-title">
         <div class="project-frame" data-reveal><img src="assets/llm-sentinel.webp" alt="" width="900" height="600" loading="lazy"></div>
         <div class="project-copy" data-reveal>
-          <p class="project-type">Rule-based prompt-screening gateway</p>
-          <h3>LLM Sentinel</h3>
+          <div class="project-heading">
+            <p class="project-type">Rule-based prompt-screening gateway</p>
+            <h3 id="sentinel-title">LLM Sentinel</h3>
+          </div>
           <p>I built a Python and FastAPI gateway that screens prompts against rules, explains their risk ratings, and blocks flagged requests before they reach an AI model.</p>
-          <p>I used Pydantic for input validation and verified risk classification and request blocking with pytest, FastAPI TestClient, and manual browser checks.</p>
+          <p>I validated inputs with Pydantic and verified classification and blocking with pytest, FastAPI TestClient, and manual browser checks.</p>
           <a class="button primary project-link" href="https://llm-sentinel-green.vercel.app">Open LLM Sentinel <span aria-hidden="true">↗</span></a>
         </div>
       </article>
@@ -69,15 +78,18 @@
     <section class="about-section" id="about" aria-labelledby="about-title">
       <div class="atmosphere" aria-hidden="true"><div class="atmosphere-fog"></div><canvas class="atmosphere-fluid"></canvas></div>
       <div class="about shell section">
-        <h2 id="about-title" data-reveal>About me</h2>
+        <div class="about-lead" data-reveal>
+          <h2 id="about-title">About me</h2>
+          <p>Learning cybersecurity by building and testing.</p>
+        </div>
         <div class="about-copy" data-reveal>
           <p>I’m Jishnu V, a B.Tech. student in Computer Science and Engineering (Cybersecurity) at SRM Institute of Science and Technology. Building LLM Sentinel got me interested in how AI applications can catch risky prompts before they reach the model. The project gave me practical experience with rule-based prompt screening, API development, and automated testing.</p>
           <p>During my cybersecurity internship at Edufyi Tech Solutions, I used Wireshark to capture and analyze network traffic and completed training in SOC and SIEM fundamentals.</p>
-          <ul class="placements" aria-label="Capture the Flag placements">
-            <li data-reveal><strong>4th Prize</strong><span>OpenExploitCTF</span></li>
-            <li data-reveal><strong>Ranked 35th</strong><span>HackQuest 2K26</span></li>
-          </ul>
         </div>
+        <ul class="placements" aria-label="Capture the Flag placements">
+          <li data-reveal><strong>4th Prize</strong><span>OpenExploitCTF</span></li>
+          <li data-reveal><strong>Ranked 35th</strong><span>HackQuest 2K26</span></li>
+        </ul>
       </div>
     </section>
     <section class="contact section" id="contact" aria-labelledby="contact-title">

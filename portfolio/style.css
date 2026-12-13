@@ -442,11 +442,11 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
 .project-nextstep .project-copy { --scene-x: 22px; --scene-y: 8px; }
 .project-sentinel .project-frame { --scene-x: 26px; --scene-y: -12px; }
 .project-sentinel .project-copy { --scene-x: -22px; --scene-y: 12px; }
-.about h2 { --scene-x: -24px; --scene-y: 6px; }
+.about-lead { --scene-x: -24px; --scene-y: 6px; }
 .about-copy { --scene-x: 24px; --scene-y: 14px; }
 
 @supports (animation-timeline: view()) and (animation-range: entry 0% entry 75%) {
-  [data-motion="on"] :is(.project-frame, .project-copy, .about h2, .about-copy)[data-reveal] {
+  [data-motion="on"] :is(.project-frame, .project-copy, .about-lead, .about-copy)[data-reveal] {
     animation-name: directional-reveal;
     animation-range: entry 0% entry 78%;
   }
@@ -459,7 +459,7 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
   .project-nextstep .project-copy { --scene-x: 7px; --scene-y: 7px; }
   .project-sentinel .project-frame { --scene-x: 8px; --scene-y: -6px; }
   .project-sentinel .project-copy { --scene-x: -7px; --scene-y: 7px; }
-  .about h2 { --scene-x: -7px; --scene-y: 4px; }
+  .about-lead { --scene-x: -7px; --scene-y: 4px; }
   .about-copy { --scene-x: 7px; --scene-y: 8px; }
 }
 
@@ -486,4 +486,161 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
 @media (max-width: 48rem) {
   [data-motion="on"] .atmosphere-fluid.is-painted,
   [data-motion="on"] .contact .atmosphere-fluid.is-painted { opacity: .7; }
+}
+
+/* The opening uses the passage as a backdrop for a left-aligned title plate. */
+.hero { align-items: center; }
+.hero-scene::after {
+  background:
+    linear-gradient(90deg, #08090ce6 0%, #08090c96 32%, transparent 72%),
+    linear-gradient(0deg, var(--ink), transparent 41%);
+}
+.hero-content {
+  padding-block: calc(var(--header-height) + 4rem) 4rem;
+}
+.hero-role {
+  color: var(--blue);
+  font-size: .86rem;
+  font-weight: 650;
+  margin-bottom: 1.05rem;
+}
+.hero h1 {
+  font-size: clamp(3.35rem, 12.2vw, 11.5rem);
+  font-weight: 650;
+  letter-spacing: -.075em;
+}
+.hero-details {
+  display: grid;
+  justify-items: start;
+  max-width: 28rem;
+  gap: 1.1rem;
+  margin-top: clamp(1.4rem, 3.1vw, 2.7rem);
+}
+.hero-details p { max-width: 34ch; }
+.hero-details .actions { gap: .65rem; }
+.hero-details .button { min-height: 3rem; }
+
+.work-heading {
+  grid-template-columns: auto minmax(0, 1fr);
+  margin-bottom: 1.8rem;
+}
+.work-heading h2 { grid-column: 1; grid-row: 1; }
+.work-trace { grid-column: 2; grid-row: 1; }
+.project-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  margin-bottom: clamp(2.3rem, 5vw, 4.5rem);
+}
+.project-index a {
+  display: inline-flex;
+  align-items: center;
+  gap: .8rem;
+  min-height: 2.75rem;
+  padding: .5rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  text-decoration: none;
+  font-size: .84rem;
+}
+.project-index a span { color: var(--blue); }
+.project-index a:hover { border-color: var(--blue); }
+
+.project { position: relative; }
+.project-nextstep .project-frame {
+  aspect-ratio: 1.17;
+  border-radius: 2px;
+}
+.project-nextstep .project-copy {
+  padding: clamp(1.1rem, 3vw, 2.6rem);
+  border-block: 1px solid #8eadff40;
+  background: linear-gradient(145deg, #121c31f7, #0c1018f7);
+}
+.project-nextstep h3 { font-size: clamp(2.75rem, 6vw, 6.2rem); }
+.project-sentinel {
+  border-bottom: 1px solid #8eadff40;
+  padding-bottom: clamp(1.9rem, 4vw, 3.5rem);
+}
+.project-sentinel .project-frame { aspect-ratio: 2.25; }
+.project-sentinel .project-copy {
+  padding-inline: 0;
+}
+.project-heading h3 { margin-top: .52rem; }
+.project-sentinel .project-heading { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
+
+.about {
+  grid-template-columns: minmax(0, 1fr) minmax(0, .88fr);
+  row-gap: clamp(2rem, 6vw, 5rem);
+}
+.about-lead p {
+  margin-top: 1.25rem;
+  max-width: 25ch;
+  color: var(--blue);
+  font-size: clamp(1.12rem, 2.15vw, 1.9rem);
+  line-height: 1.25;
+}
+.about-copy {
+  border-top: 1px solid var(--line);
+  padding-top: 1.25rem;
+}
+.placements {
+  grid-column: 1 / -1;
+  gap: clamp(.65rem, 2vw, 1.65rem);
+  margin: 0;
+}
+.placements li {
+  background: #111a2aaf;
+  border-top: 1px solid #8eadff57;
+  padding: clamp(.85rem, 2.7vw, 2.2rem);
+}
+.placements strong {
+  color: var(--paper);
+  font-size: clamp(1.35rem, 4.6vw, 4.4rem);
+  line-height: 1.1;
+  letter-spacing: -.055em;
+}
+.placements span { color: var(--blue); }
+
+.contact {
+  min-height: 78svh;
+  display: grid;
+  align-items: center;
+}
+.contact::before {
+  background:
+    radial-gradient(ellipse at 51% 53%, #172e6750, transparent 67%),
+    linear-gradient(90deg, transparent, #92b6ff90, transparent) center 53% / min(91%, 73rem) 1px no-repeat;
+}
+.contact h2 { font-size: clamp(3.1rem, 11vw, 10.5rem); }
+.contact-content { padding-block: 1rem; }
+.contact .atmosphere { mask-image: linear-gradient(transparent, #000 12%, #000 83%, transparent); }
+
+@media (min-width: 48.01rem) {
+  .project-nextstep {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 0;
+  }
+  .project-nextstep .project-copy {
+    position: relative;
+    z-index: 2;
+    margin-left: -2.5rem;
+  }
+}
+
+@media (max-width: 48rem) {
+  .hero { align-items: end; }
+  .hero-content { padding-block: calc(var(--header-height) + 8rem) 3rem; }
+  .hero-scene::after {
+    background: linear-gradient(0deg, var(--ink), #08090c8a 44%, transparent 81%);
+  }
+  .hero h1 { font-size: clamp(3rem, 14.7vw, 7rem); }
+  .hero-role { margin-bottom: .65rem; }
+  .work-heading { grid-template-columns: 1fr; row-gap: .85rem; margin-bottom: 1.2rem; }
+  .work-trace { grid-column: 1; grid-row: 1; width: 42%; }
+  .work-heading h2 { grid-row: 2; }
+  .project-nextstep .project-copy { margin: -.8rem .65rem 0; position: relative; z-index: 2; }
+  .project-sentinel .project-frame { aspect-ratio: 1.55; }
+  .project-sentinel .project-heading { margin-bottom: 1rem; }
+  .about-copy { margin-block: 1.4rem 1.8rem; }
+  .contact { min-height: 66svh; }
 }
