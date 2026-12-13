@@ -117,6 +117,7 @@ export function mountSculpture(canvas) {
   }
 
   const hero = canvas.closest(".hero");
+  const sequence = hero.parentElement;
   const scene = new Scene();
   const camera = new PerspectiveCamera(34, 1, 0.1, 30);
   const ribbon = new Mesh(createRibbon(), new ShaderMaterial({
@@ -129,6 +130,7 @@ export function mountSculpture(canvas) {
   let visible = true;
   let available = true;
   let scrollDistance = 1;
+  let scrollStart = 0;
   let angle = -0.55;
   let lastTime = 0;
 
@@ -142,12 +144,14 @@ export function mountSculpture(canvas) {
     frame = 0;
     if (!available || !visible || root.dataset.motion === "off") return;
 
-    const progress = Math.min(1, Math.max(0, window.scrollY / scrollDistance));
-    const target = -0.55 + progress * Math.PI * 1.8;
+    // Leave a short hold at the end of the pinned scene before the handoff.
+    const progress = Math.min(1, Math.max(0, (window.scrollY - scrollStart) / (scrollDistance * 0.94)));
+    const eased = progress * progress * (3 - 2 * progress);
+    const target = -0.55 + eased * Math.PI * 2;
     const elapsed = lastTime ? Math.min(45, time - lastTime) : 16;
     lastTime = time;
     const remaining = target - angle;
-    angle = Math.abs(remaining) < 0.003 ? target : angle + remaining * (1 - Math.exp(-elapsed / 90));
+    angle = Math.abs(remaining) < 0.003 ? target : angle + remaining * (1 - Math.exp(-elapsed / 55));
 
     ribbon.rotation.set(-0.48 + 0.20 * Math.sin(angle), angle, -0.24);
     renderer.render(scene, camera);
@@ -166,12 +170,15 @@ export function mountSculpture(canvas) {
     camera.aspect = width / height;
     camera.position.z = Math.max(5.6, 5.6 / camera.aspect);
     camera.updateProjectionMatrix();
-    scrollDistance = hero.offsetHeight;
+    scrollStart = sequence.getBoundingClientRect().top + window.scrollY;
+    scrollDistance = Math.max(1, sequence.offsetHeight - hero.offsetHeight);
     if (root.dataset.motion === "off" && available && visible) renderer.render(scene, camera);
     schedule();
   }
 
-  new ResizeObserver(resize).observe(canvas);
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(canvas);
+  resizeObserver.observe(sequence);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (!visible) {

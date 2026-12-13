@@ -116,3 +116,23 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
   .hero .sculpture-canvas { opacity: 0; transition: none; }
   .hero .hero-motion { opacity: 1; transition: none; }
 }
+
+/* The scene only occupies extra scroll space when WebGL is available. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-sequence:has(> .has-sculpture)::after {
+    content: "";
+    display: block;
+    height: clamp(32rem, 90svh, 60rem);
+  }
+
+  .hero-sequence > .has-sculpture {
+    position: sticky;
+    top: 0;
+  }
+}
+
+@media (max-width: 48rem) and (prefers-reduced-motion: no-preference) {
+  .hero-sequence:has(> .has-sculpture)::after {
+    height: clamp(25rem, 68svh, 38rem);
+  }
+}
