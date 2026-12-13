@@ -2,7 +2,7 @@
   const root = document.documentElement;
   const canvas = document.querySelector(".hero-waves");
   const context = canvas.getContext("2d");
-  const fogLayers = new Set();
+  const fogLayers = new Map();
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
   const smallScreen = window.matchMedia("(max-width: 48rem)");
   let targetX = 0;
@@ -17,6 +17,8 @@
   let lastDraw = 0;
   let lastFrame = 0;
   let elapsed = 0;
+  let lastFluidDraw = 0;
+  let fluidTime = 0;
 
   if (!("IntersectionObserver" in window) || !("ResizeObserver" in window)) return;
 
@@ -79,6 +81,64 @@
     }
   }
 
+  function createFluid(layer) {
+    const surface = layer.querySelector(".atmosphere-fluid");
+    const brush = surface.getContext("2d");
+    if (!brush) return null;
+
+    const width = smallScreen.matches ? 108 : 160;
+    const aspect = layer.clientHeight / Math.max(1, layer.clientWidth);
+    const height = Math.max(48, Math.min(150, Math.round(width * aspect)));
+    surface.width = width;
+    surface.height = height;
+    return {
+      brush, image: brush.createImageData(width, height), surface,
+      top: layer.getBoundingClientRect().top + window.scrollY,
+      height: layer.clientHeight,
+    };
+  }
+
+  function drawFluid(field) {
+    const { brush, image, surface } = field;
+    const { width, height, data } = image;
+    const top = field.top - window.scrollY;
+    const pointer = finePointer.matches;
+    const focusX = .5 + x * .36;
+    const focusY = pointer
+      ? Math.max(.08, Math.min(.92, ((y + 1) * .5 * innerHeight - top) / field.height))
+      : .48;
+    const time = fluidTime / 1000;
+    const drift = Math.sin(time * .55) * .11;
+    const pulse = Math.cos(time * .69) * .09;
+    let offset = 0;
+
+    for (let row = 0; row < height; row++) {
+      const py = row / (height - 1);
+      for (let column = 0; column < width; column++) {
+        const px = column / (width - 1);
+        const dx = px - focusX - drift;
+        const dy = py - focusY - pulse;
+        const fold = Math.sin(px * 5.4 - py * 2.9 + time * .48 + x * .8);
+        const ridge = dy + dx * .52 + fold * .145;
+        const halo = Math.exp(-7 * (dx * dx + dy * dy));
+        const blue = Math.exp(-38 * ridge * ridge) * halo;
+        const branch = ridge + .20 + .12 * Math.cos(py * 7 - px * 4 - time * .36);
+        const ice = Math.exp(-72 * branch * branch) * halo;
+        const shadow = Math.exp(-60 * (dx * dx + (dy + .035) * (dy + .035)));
+        const falloff = Math.min(1, py * 7, (1 - py) * 7, px * 9, (1 - px) * 9);
+        const light = Math.max(0, 1 - shadow * .84) * falloff;
+        const grain = ((column * 37 + row * 131 + (column * row) % 89) % 37) / 36;
+        data[offset++] = 15 + blue * 38 + ice * 64;
+        data[offset++] = 28 + blue * 64 + ice * 120;
+        data[offset++] = 52 + blue * 150 + ice * 133;
+        data[offset++] = (blue * 140 + ice * 128) * light + grain * 2;
+      }
+    }
+
+    brush.putImageData(image, 0, 0);
+    surface.classList.add("is-painted");
+  }
+
   function paint(time) {
     frame = 0;
     if (!motionEnabled()) return;
@@ -88,10 +148,15 @@
     x += (targetX - x) * ease;
     y += (targetY - y) * ease;
 
-    for (const layer of fogLayers) {
+    const updateFluid = fogLayers.size && time - lastFluidDraw >= (smallScreen.matches ? 55 : 38);
+    if (updateFluid) fluidTime += Math.min(time - lastFluidDraw, 75);
+
+    for (const [layer, field] of fogLayers) {
       layer.style.setProperty("--fog-x", (x * innerWidth * .28).toFixed(1) + "px");
       layer.style.setProperty("--fog-y", (y * innerHeight * .12).toFixed(1) + "px");
+      if (field && updateFluid) drawFluid(field);
     }
+    if (updateFluid) lastFluidDraw = time;
 
     if (heroVisible) {
       elapsed += delta;
@@ -101,8 +166,7 @@
       }
     }
 
-    const moving = Math.abs(targetX - x) + Math.abs(targetY - y) > .002;
-    if (heroVisible || moving && fogLayers.size) schedule();
+    if (heroVisible || fogLayers.size) schedule();
     else lastFrame = 0;
   }
 
@@ -112,7 +176,7 @@
         heroVisible = Boolean(context && entry.isIntersecting);
       } else {
         entry.target.classList.toggle("is-visible", entry.isIntersecting);
-        if (entry.isIntersecting) fogLayers.add(entry.target);
+        if (entry.isIntersecting) fogLayers.set(entry.target, createFluid(entry.target));
         else fogLayers.delete(entry.target);
       }
     }
@@ -122,6 +186,10 @@
   visibility.observe(canvas);
   document.querySelectorAll(".atmosphere").forEach((layer) => visibility.observe(layer));
   new ResizeObserver(resize).observe(canvas);
+  window.addEventListener("resize", () => {
+    for (const layer of fogLayers.keys()) fogLayers.set(layer, createFluid(layer));
+    schedule();
+  });
 
   window.addEventListener("pointermove", (event) => {
     if (!finePointer.matches || event.pointerType !== "mouse" || !motionEnabled()) return;

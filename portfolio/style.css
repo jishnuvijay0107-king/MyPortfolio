@@ -469,3 +469,21 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
   .hero-waves, .hero-scene::before { display: none; }
   .atmosphere-fog, .atmosphere-fog::after { animation: none; transform: none; }
 }
+
+.atmosphere-fluid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
+[data-motion="on"] .atmosphere-fluid.is-painted {
+  opacity: .86;
+  transition: opacity .45s ease;
+}
+[data-motion="on"] .contact .atmosphere-fluid.is-painted { opacity: 1; }
+@media (max-width: 48rem) {
+  [data-motion="on"] .atmosphere-fluid.is-painted,
+  [data-motion="on"] .contact .atmosphere-fluid.is-painted { opacity: .7; }
+}
