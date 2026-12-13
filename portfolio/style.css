@@ -76,7 +76,47 @@ h2 { font-size: clamp(3.2rem, 8vw, 8.4rem); font-weight: 480; line-height: .98; 
   transform: translate(50%, -50%);
 }
 .project + .project { margin-top: clamp(4rem, 10vw, 9rem); }
-.project-frame { overflow: hidden; background: #080e18; aspect-ratio: 2.25; display: flex; align-items: center; }
+.project-frame {
+  position: relative;
+  overflow: hidden;
+  background: #080e18;
+  display: flex;
+  align-items: center;
+}
+.project-frame::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border: 1px solid #b1c9ff2d;
+  pointer-events: none;
+}
+.project-nextstep .project-frame {
+  aspect-ratio: 1.24;
+  border-radius: 4px 36px 4px 4px;
+}
+.project-nextstep .project-frame::before { border-radius: inherit; }
+.project-nextstep .project-frame img { object-position: 40% 50%; }
+.project-nextstep .project-type { align-self: start; }
+.project-nextstep .project-copy {
+  display: block;
+  padding-block: 1.2rem;
+}
+.project-nextstep .project-copy > * + * { margin-top: .9rem; }
+.project-sentinel .project-frame {
+  aspect-ratio: 2.5;
+  border-block: 1px solid #8eadff36;
+}
+.project-sentinel .project-frame img { height: 115%; object-position: 55% 44%; }
+.project-sentinel .project-copy { padding-inline: clamp(.25rem, 2vw, 1.65rem); }
+@media (min-width: 48.01rem) {
+  .project-nextstep {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: clamp(2rem, 6vw, 6rem);
+    align-items: center;
+  }
+}
 .project-frame img { height: 123%; object-fit: cover; object-position: center; }
 .project-copy { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); column-gap: clamp(1.5rem, 6vw, 6rem); row-gap: .8rem; padding-top: clamp(1.15rem, 4vw, 3rem); }
 .project-type { grid-column: 1; align-self: end; color: var(--blue); font-size: .82rem; }
@@ -144,6 +184,15 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
   from { transform: translateY(calc(-1 * var(--pan-distance, 8%))); }
   to { transform: translateY(var(--pan-distance, 8%)); }
 }
+@keyframes curtain-lift {
+  from { transform: translateY(0); }
+  to { transform: translateY(-102%); }
+}
+@keyframes light-sweep {
+  from { transform: translateX(-100%); opacity: 0; }
+  30% { opacity: .85; }
+  to { transform: translateX(100%); opacity: 0; }
+}
 @keyframes contact-light { from { opacity: .25; } to { opacity: .85; } }
 @keyframes rise {
   from { opacity: var(--reveal-opacity, .78); transform: translateY(var(--reveal-distance, 20px)); }
@@ -165,9 +214,35 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
     animation-range: entry 4% entry 90%;
   }
 
-  [data-motion="on"] .project-frame img {
+  [data-motion="on"] .project-frame {
+    view-timeline-name: --project-art;
+  }
+
+  [data-motion="on"] .project-nextstep .project-frame img {
     animation: image-pass linear both;
-    animation-timeline: view();
+    animation-timeline: --project-art;
+  }
+
+  [data-motion="on"] .project-frame::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  [data-motion="on"] .project-nextstep .project-frame::after {
+    background: linear-gradient(0deg, transparent, #080e18cf 34%, #080e18 78%);
+    animation: curtain-lift linear both;
+    animation-timeline: --project-art;
+    animation-range: entry 4% entry 94%;
+  }
+
+  [data-motion="on"] .project-sentinel .project-frame::after {
+    background: linear-gradient(90deg, transparent 15%, #2362ef14 42%, #548eff3b 49%, #bbd4ff98 50%, #397cfd21 53%, transparent 68%);
+    animation: light-sweep linear both;
+    animation-timeline: --project-art;
+    animation-range: entry 13% cover 41%;
   }
 }
 [data-reveal]:focus-within { animation: none !important; }
@@ -181,7 +256,10 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
   #hero-title { --opening-rise: 7px; }
   h1 { font-size: clamp(1.65rem, 11.4vw, 5.4rem); }
   [data-reveal] { --reveal-distance: 10px; }
-  .project-frame { aspect-ratio: 1.48; --pan-distance: 4%; --reveal-opacity: .72; }
+  .project-frame { --pan-distance: 4%; --reveal-opacity: .72; }
+  .project-nextstep .project-frame { aspect-ratio: 1.15; border-top-right-radius: 24px; }
+  .project-sentinel .project-frame { aspect-ratio: 1.65; }
+  .project-sentinel .project-copy { padding-inline: 0; }
   .work-heading { grid-template-columns: 1fr; row-gap: 1.45rem; }
   .work-trace { width: 58%; }
   .project-copy, .about { display: block; }
