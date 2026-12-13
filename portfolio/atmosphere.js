@@ -1,0 +1,148 @@
+(() => {
+  const root = document.documentElement;
+  const canvas = document.querySelector(".hero-waves");
+  const context = canvas.getContext("2d");
+  const fogLayers = new Set();
+  const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const smallScreen = window.matchMedia("(max-width: 48rem)");
+  let targetX = 0;
+  let targetY = 0;
+  let x = 0;
+  let y = 0;
+  let width = 0;
+  let height = 0;
+  let waveInk;
+  let heroVisible = false;
+  let frame = 0;
+  let lastDraw = 0;
+  let lastFrame = 0;
+  let elapsed = 0;
+
+  if (!("IntersectionObserver" in window) || !("ResizeObserver" in window)) return;
+
+  function motionEnabled() {
+    return root.dataset.motion === "on" && !document.hidden;
+  }
+
+  function schedule() {
+    if (!frame && motionEnabled()) frame = requestAnimationFrame(paint);
+  }
+
+  function resize() {
+    if (!context) return;
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    width = bounds.width;
+    height = bounds.height;
+    const density = Math.min(devicePixelRatio, smallScreen.matches ? 1 : 1.35);
+    canvas.width = Math.round(width * density);
+    canvas.height = Math.round(height * density);
+    context.setTransform(density, 0, 0, density, 0, 0);
+    waveInk = context.createLinearGradient(0, 0, width, 0);
+    waveInk.addColorStop(0, "transparent");
+    waveInk.addColorStop(.2, "#3179ff60");
+    waveInk.addColorStop(.53, "#549affdf");
+    waveInk.addColorStop(.76, "#b4deffdc");
+    waveInk.addColorStop(1, "transparent");
+    schedule();
+  }
+
+  function drawWaves() {
+    if (!waveInk) return;
+    context.clearRect(0, 0, width, height);
+    const compact = smallScreen.matches;
+    const lines = compact ? 7 : 12;
+    const points = compact ? 48 : 76;
+    const time = elapsed / 1000;
+    const opening = Math.min(1, elapsed / 880);
+    const amplitude = height * (compact ? .052 : .087);
+    context.strokeStyle = waveInk;
+
+    for (let line = 0; line < lines; line++) {
+      const band = line / (lines - 1);
+      context.beginPath();
+      for (let point = 0; point <= points; point++) {
+        const fraction = point / points;
+        const spread = Math.sin(Math.PI * fraction);
+        const pulse = Math.sin(fraction * 6.5 - time * .95 + band * 1.4);
+        const ripple = Math.sin(fraction * 11.5 + time * .62 + band * 2.2);
+        const horizon = height * (.57 - fraction * .18);
+        const heightAtPoint = horizon + amplitude * spread * (pulse + .32 * ripple + band * .64)
+          + y * spread * 23;
+        const horizontal = fraction * width + x * spread * 30;
+        if (point === 0) context.moveTo(horizontal, heightAtPoint);
+        else context.lineTo(horizontal, heightAtPoint);
+      }
+      context.globalAlpha = opening * (.20 + .28 * Math.sin(Math.PI * band));
+      context.lineWidth = line === Math.floor(lines / 2) ? 1.6 : .8;
+      context.stroke();
+    }
+  }
+
+  function paint(time) {
+    frame = 0;
+    if (!motionEnabled()) return;
+    const delta = lastFrame ? Math.min(time - lastFrame, 45) : 16;
+    lastFrame = time;
+    const ease = 1 - Math.exp(-delta / 170);
+    x += (targetX - x) * ease;
+    y += (targetY - y) * ease;
+
+    for (const layer of fogLayers) {
+      layer.style.setProperty("--fog-x", (x * innerWidth * .28).toFixed(1) + "px");
+      layer.style.setProperty("--fog-y", (y * innerHeight * .12).toFixed(1) + "px");
+    }
+
+    if (heroVisible) {
+      elapsed += delta;
+      if (!smallScreen.matches || time - lastDraw >= 31) {
+        drawWaves();
+        lastDraw = time;
+      }
+    }
+
+    const moving = Math.abs(targetX - x) + Math.abs(targetY - y) > .002;
+    if (heroVisible || moving && fogLayers.size) schedule();
+    else lastFrame = 0;
+  }
+
+  const visibility = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.target === canvas) {
+        heroVisible = Boolean(context && entry.isIntersecting);
+      } else {
+        entry.target.classList.toggle("is-visible", entry.isIntersecting);
+        if (entry.isIntersecting) fogLayers.add(entry.target);
+        else fogLayers.delete(entry.target);
+      }
+    }
+    schedule();
+  });
+
+  visibility.observe(canvas);
+  document.querySelectorAll(".atmosphere").forEach((layer) => visibility.observe(layer));
+  new ResizeObserver(resize).observe(canvas);
+
+  window.addEventListener("pointermove", (event) => {
+    if (!finePointer.matches || event.pointerType !== "mouse" || !motionEnabled()) return;
+    targetX = (event.clientX / innerWidth - .5) * 2;
+    targetY = (event.clientY / innerHeight - .5) * 2;
+    schedule();
+  }, { passive: true });
+
+  document.documentElement.addEventListener("pointerleave", () => {
+    targetX = 0;
+    targetY = 0;
+    schedule();
+  });
+
+  function syncMotion() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    lastFrame = 0;
+    if (motionEnabled()) schedule();
+  }
+
+  document.addEventListener("visibilitychange", syncMotion);
+  new MutationObserver(syncMotion).observe(root, { attributeFilter: ["data-motion"] });
+})();

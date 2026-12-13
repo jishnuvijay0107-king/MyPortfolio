@@ -368,3 +368,104 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
 @media (max-width: 48rem) {
   .hero-art { --passage-zoom: 1.035; }
 }
+
+.hero-waves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: .88;
+}
+.hero-scene::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -15% -45%;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 37%, #669dff08 43%, #a7d8ff24 49%, #afdaff08 55%, transparent 62%);
+  opacity: 0;
+}
+[data-motion="on"] .hero-scene::before {
+  animation: projector-pass 1.9s cubic-bezier(.2,.65,.3,1) both;
+}
+@keyframes projector-pass {
+  0% { opacity: 0; transform: translateX(-34%); }
+  23%, 65% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(34%); }
+}
+
+.work, .about-section { position: relative; isolation: isolate; }
+.atmosphere {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 13%, #000 83%, transparent);
+}
+.atmosphere-fog {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 48% 38% at 36% 35%, #366cd83c, transparent 76%),
+    radial-gradient(ellipse 42% 33% at 72% 62%, #3f80e72e, transparent 78%);
+  transform: translate3d(var(--fog-x, 0px), var(--fog-y, 0px), 0);
+}
+.atmosphere-fog::after {
+  content: "";
+  position: absolute;
+  inset: 2% -8%;
+  background: radial-gradient(ellipse 43% 27% at 51% 47%, #3850a332, transparent 84%);
+}
+[data-motion="on"] .atmosphere.is-visible .atmosphere-fog::after {
+  animation: fog-flow 12s ease-in-out infinite alternate;
+}
+@keyframes fog-flow {
+  from { transform: translate3d(-13%, 5%, 0) rotate(-10deg); opacity: .55; }
+  to { transform: translate3d(13%, -5%, 0) rotate(10deg); opacity: 1; }
+}
+.about-section {
+  background: radial-gradient(ellipse at 22% 0%, #10182b, #0a0b11 73%);
+}
+
+@keyframes directional-reveal {
+  from {
+    opacity: var(--reveal-opacity, .78);
+    transform: translate(var(--scene-x, 0px), var(--scene-y, 0px));
+  }
+  to { opacity: 1; transform: none; }
+}
+
+.project-nextstep .project-frame { --scene-x: -30px; --scene-y: 22px; }
+.project-nextstep .project-copy { --scene-x: 22px; --scene-y: 8px; }
+.project-sentinel .project-frame { --scene-x: 26px; --scene-y: -12px; }
+.project-sentinel .project-copy { --scene-x: -22px; --scene-y: 12px; }
+.about h2 { --scene-x: -24px; --scene-y: 6px; }
+.about-copy { --scene-x: 24px; --scene-y: 14px; }
+
+@supports (animation-timeline: view()) and (animation-range: entry 0% entry 75%) {
+  [data-motion="on"] :is(.project-frame, .project-copy, .about h2, .about-copy)[data-reveal] {
+    animation-name: directional-reveal;
+    animation-range: entry 0% entry 78%;
+  }
+}
+
+@media (max-width: 48rem) {
+  .hero-waves { opacity: .65; }
+  .atmosphere-fog { opacity: .8; }
+  .project-nextstep .project-frame { --scene-x: -8px; --scene-y: 10px; }
+  .project-nextstep .project-copy { --scene-x: 7px; --scene-y: 7px; }
+  .project-sentinel .project-frame { --scene-x: 8px; --scene-y: -6px; }
+  .project-sentinel .project-copy { --scene-x: -7px; --scene-y: 7px; }
+  .about h2 { --scene-x: -7px; --scene-y: 4px; }
+  .about-copy { --scene-x: 7px; --scene-y: 8px; }
+}
+
+[data-motion="off"] .hero-waves { opacity: 0; }
+[data-motion="off"] .atmosphere-fog { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-waves, .hero-scene::before { display: none; }
+  .atmosphere-fog, .atmosphere-fog::after { animation: none; transform: none; }
+}
