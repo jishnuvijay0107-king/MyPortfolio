@@ -27,3 +27,17 @@ if ("IntersectionObserver" in window) {
 
   document.querySelectorAll("[data-reveal]").forEach((section) => observer.observe(section));
 }
+
+let sculptureRequested = false;
+function requestSculpture() {
+  if (sculptureRequested || paused || motionPreference.matches) return;
+  sculptureRequested = true;
+  import("./sculpture.js")
+    .then(({ mountSculpture }) => mountSculpture(document.querySelector(".sculpture-canvas")))
+    .catch(() => { /* The artwork stays visible if WebGL or the module is unavailable. */ });
+}
+
+motionPreference.addEventListener("change", requestSculpture);
+motionButton.addEventListener("click", requestSculpture);
+if (document.readyState === "complete") requestSculpture();
+else window.addEventListener("load", requestSculpture, { once: true });
