@@ -7,6 +7,8 @@
   const smallScreen = window.matchMedia("(max-width: 48rem)");
   let targetX = 0;
   let energy = 0;
+  let touchId = null;
+  let touchWeight = 0;
   let targetY = 0;
   let x = 0;
   let y = 0;
@@ -104,11 +106,10 @@
     const { brush, image, surface } = field;
     const { width, height, data } = image;
     const top = field.top - window.scrollY;
-    const pointer = finePointer.matches;
     const focusX = .5 + x * .36;
-    const focusY = pointer
-      ? Math.max(.08, Math.min(.92, ((y + 1) * .5 * innerHeight - top) / field.height))
-      : .48;
+    const pointerY = Math.max(.08, Math.min(.92, ((y + 1) * .5 * innerHeight - top) / field.height));
+    const follow = finePointer.matches ? 1 : touchWeight;
+    const focusY = .48 + (pointerY - .48) * follow;
     const time = fluidTime / 1000;
     const bloom = field.wide ? energy : energy * .48;
     const envelope = 6.2 - bloom * 4.85;
@@ -157,6 +158,7 @@
     const ease = 1 - Math.exp(-delta / 170);
     x += (targetX - x) * ease;
     y += (targetY - y) * ease;
+    touchWeight += (Number(touchId !== null) - touchWeight) * ease;
 
     const updateFluid = fogLayers.size && time - lastFluidDraw >= (smallScreen.matches ? 55 : 38);
     if (updateFluid) fluidTime += Math.min(time - lastFluidDraw, 75);
@@ -201,21 +203,52 @@
     schedule();
   });
 
-  window.addEventListener("pointermove", (event) => {
-    if (!finePointer.matches || event.pointerType !== "mouse" || !motionEnabled()) return;
-    const nextX = (event.clientX / innerWidth - .5) * 2;
-    const nextY = (event.clientY / innerHeight - .5) * 2;
-    energy = Math.min(1, energy + Math.hypot(nextX - targetX, nextY - targetY) * .62);
+  function moveGlow(clientX, clientY, strength) {
+    const nextX = (clientX / innerWidth - .5) * 2;
+    const nextY = (clientY / innerHeight - .5) * 2;
+    energy = Math.min(1, energy + Math.hypot(nextX - targetX, nextY - targetY) * strength);
     targetX = nextX;
     targetY = nextY;
     schedule();
-  }, { passive: true });
+  }
 
-  document.documentElement.addEventListener("pointerleave", () => {
+  function centerGlow() {
     targetX = 0;
     targetY = 0;
     schedule();
+  }
+
+  window.addEventListener("pointermove", (event) => {
+    if (touchId !== null || !finePointer.matches || event.pointerType !== "mouse" || !motionEnabled()) return;
+    moveGlow(event.clientX, event.clientY, .62);
+  }, { passive: true });
+
+  document.documentElement.addEventListener("pointerleave", () => {
+    if (touchId === null) centerGlow();
   });
+
+  // Touch events remain available during native panning. These listeners never cancel a gesture.
+  window.addEventListener("touchstart", (event) => {
+    if (!motionEnabled() || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    touchId = touch.identifier;
+    moveGlow(touch.clientX, touch.clientY, 0);
+  }, { passive: true });
+
+  window.addEventListener("touchmove", (event) => {
+    if (!motionEnabled() || touchId === null || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    if (touch.identifier === touchId) moveGlow(touch.clientX, touch.clientY, .48);
+  }, { passive: true });
+
+  function releaseTouch(event) {
+    if (!Array.from(event.changedTouches).some((touch) => touch.identifier === touchId)) return;
+    touchId = null;
+    centerGlow();
+  }
+
+  window.addEventListener("touchend", releaseTouch, { passive: true });
+  window.addEventListener("touchcancel", releaseTouch, { passive: true });
 
   function syncMotion() {
     cancelAnimationFrame(frame);
