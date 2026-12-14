@@ -788,3 +788,11 @@ main { overflow-x: clip; }
 @media (max-width: 48rem) {
   [data-motion="on"] .work .atmosphere-fluid.is-painted { opacity: .72; }
 }
+
+@media (max-width: 48rem) {
+  .work .atmosphere-fluid { height: min(100%, 100vh); }
+  [data-motion="on"] .work .atmosphere-fluid.is-painted { opacity: 1; }
+  .project-slides .project-copy {
+    background: linear-gradient(135deg, #0b101ae4, #08090cef 82%);
+  }
+}

@@ -90,28 +90,35 @@
     if (!brush) return null;
 
     const width = smallScreen.matches ? 108 : 160;
-    const aspect = layer.clientHeight / Math.max(1, layer.clientWidth);
+    const wide = Boolean(layer.closest(".work"));
+    const viewportFog = wide && smallScreen.matches;
+    const heightInPage = Math.min(layer.clientHeight, viewportFog ? innerHeight : Infinity);
+    const aspect = heightInPage / Math.max(1, layer.clientWidth);
     const height = Math.max(48, Math.min(150, Math.round(width * aspect)));
     surface.width = width;
     surface.height = height;
     return {
       brush, image: brush.createImageData(width, height), surface,
       top: layer.getBoundingClientRect().top + window.scrollY,
-      height: layer.clientHeight,
-      wide: Boolean(layer.closest(".work")),
+      height: heightInPage,
+      travel: layer.clientHeight - heightInPage,
+      wide, viewportFog,
     };
   }
 
   function drawFluid(field) {
     const { brush, image, surface } = field;
     const { width, height, data } = image;
-    const top = field.top - window.scrollY;
+    const offsetY = field.viewportFog ? Math.max(0, Math.min(field.travel, window.scrollY - field.top)) : 0;
+    const top = field.top + offsetY - window.scrollY;
+    if (field.viewportFog) surface.style.transform = "translate3d(0," + offsetY + "px,0)";
     const focusX = .5 + x * .36;
     const pointerY = Math.max(.08, Math.min(.92, ((y + 1) * .5 * innerHeight - top) / field.height));
     const follow = finePointer.matches ? 1 : touchWeight;
     const focusY = .48 + (pointerY - .48) * follow;
     const time = fluidTime / 1000;
-    const bloom = field.wide ? energy : energy * .48;
+    const touchBloom = field.viewportFog ? touchWeight : 0;
+    const bloom = field.wide ? Math.max(energy, touchBloom * .84) : energy * .48;
     const envelope = 6.2 - bloom * 4.85;
     const spectrum = .44 + bloom * .55;
     const drift = Math.sin(time * .55) * .11;
@@ -133,7 +140,8 @@
         const outer = ridge - .28 + Math.sin(px * 4.3 + time * .29) * .10;
         const spill = bloom * .55 * Math.exp(-17 * outer * outer) * halo;
         const shadow = Math.exp(-60 * (dx * dx + (dy + .035) * (dy + .035)));
-        const falloff = Math.min(1, py * 7, (1 - py) * 7, px * 9, (1 - px) * 9);
+        const edge = field.viewportFog ? .36 : 0;
+        const falloff = Math.min(1, py * 5 + edge, (1 - py) * 5 + edge, px * 9 + edge, (1 - px) * 9 + edge);
         const light = Math.max(0, 1 - shadow * .84) * falloff;
         const grain = ((column * 37 + row * 131 + (column * row) % 89) % 37) / 36;
         const color = px * 7.8 + py * 3.2 + fold + time * .32;
@@ -141,7 +149,7 @@
         data[offset++] = 18 + beam * (33 + spectrum * (84 + 78 * Math.cos(color)));
         data[offset++] = 34 + beam * (41 + spectrum * (82 + 79 * Math.cos(color - 2.094)));
         data[offset++] = 64 + beam * (87 + spectrum * (59 + 58 * Math.cos(color + 2.094)));
-        data[offset++] = (blue * 176 + ice * 163 + spill * 172) * light * (1 + bloom * 1.1) + grain * 2;
+        data[offset++] = (blue * 176 + ice * 163 + spill * 172) * light * (1 + bloom * 1.1) + grain * 2 + touchBloom * halo * 63;
       }
     }
 
@@ -158,7 +166,8 @@
     const ease = 1 - Math.exp(-delta / 170);
     x += (targetX - x) * ease;
     y += (targetY - y) * ease;
-    touchWeight += (Number(touchId !== null) - touchWeight) * ease;
+    const touchEase = 1 - Math.exp(-delta / (touchId !== null ? 80 : 500));
+    touchWeight += (Number(touchId !== null) - touchWeight) * touchEase;
 
     const updateFluid = fogLayers.size && time - lastFluidDraw >= (smallScreen.matches ? 55 : 38);
     if (updateFluid) fluidTime += Math.min(time - lastFluidDraw, 75);
@@ -232,6 +241,7 @@
     if (!motionEnabled() || event.touches.length !== 1) return;
     const touch = event.touches[0];
     touchId = touch.identifier;
+    energy = Math.max(energy, .44);
     moveGlow(touch.clientX, touch.clientY, 0);
   }, { passive: true });
 
