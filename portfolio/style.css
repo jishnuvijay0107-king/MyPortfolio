@@ -272,10 +272,7 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
     view-timeline-name: --project-art;
   }
 
-  [data-motion="on"] .project-nextstep .project-frame img {
-    animation: image-pass linear both;
-    animation-timeline: --project-art;
-  }
+
 
   [data-motion="on"] .project-frame::after {
     content: "";
@@ -618,12 +615,11 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
 @media (min-width: 48.01rem) {
   .project-nextstep {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: 0;
+    gap: clamp(1.1rem, 3vw, 3rem);
   }
   .project-nextstep .project-copy {
     position: relative;
     z-index: 2;
-    margin-left: -2.5rem;
   }
 }
 
@@ -638,9 +634,12 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
   .work-heading { grid-template-columns: 1fr; row-gap: .85rem; margin-bottom: 1.2rem; }
   .work-trace { grid-column: 1; grid-row: 1; width: 42%; }
   .work-heading h2 { grid-row: 2; }
-  .project-nextstep .project-copy { margin: -.8rem .65rem 0; position: relative; z-index: 2; }
+  .project-nextstep .project-copy { margin: .9rem 0 0; position: relative; z-index: 2; }
   .project-sentinel .project-frame { aspect-ratio: 1.55; }
   .project-sentinel .project-heading { margin-bottom: 1rem; }
   .about-copy { margin-block: 1.4rem 1.8rem; }
   .contact { min-height: 66svh; }
 }
+
+:is(.project-nextstep, .project-sentinel) .project-frame { aspect-ratio: 1440 / 1000; }
+:is(.project-nextstep, .project-sentinel) .project-frame img { height: 100%; object-fit: contain; }
