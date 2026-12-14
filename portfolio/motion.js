@@ -65,3 +65,35 @@ window.addEventListener("scroll", scheduleNavHighlight, { passive: true });
 window.addEventListener("resize", scheduleNavHighlight);
 window.addEventListener("pageshow", scheduleNavHighlight);
 scheduleNavHighlight();
+
+const screenshotViewer = document.querySelector(".screenshot-viewer");
+if (typeof screenshotViewer?.showModal === "function") {
+  const stage = screenshotViewer.querySelector(".screenshot-stage");
+  const screenshot = stage.querySelector("img");
+  const viewerTitle = screenshotViewer.querySelector("h2");
+  const zoom = screenshotViewer.querySelector(".screenshot-zoom");
+  let opener;
+
+  function setZoom(enabled) {
+    stage.classList.toggle("is-zoomed", enabled);
+    zoom.textContent = enabled ? "Fit screen" : "Zoom in";
+    stage.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }
+
+  document.querySelectorAll(".screenshot-link").forEach((link) => {
+    link.setAttribute("aria-haspopup", "dialog");
+    link.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      opener = link;
+      viewerTitle.textContent = link.dataset.screenshot;
+      screenshot.src = link.href;
+      screenshot.alt = link.querySelector("img").alt;
+      setZoom(false);
+      screenshotViewer.showModal();
+    });
+  });
+
+  zoom.addEventListener("click", () => setZoom(!stage.classList.contains("is-zoomed")));
+  screenshotViewer.addEventListener("close", () => opener?.focus({ preventScroll: true }));
+}

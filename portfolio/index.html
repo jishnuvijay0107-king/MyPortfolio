@@ -51,7 +51,12 @@
         <a href="#llm-sentinel">LLM Sentinel <span aria-hidden="true">↓</span></a>
       </div>
       <article class="project project-nextstep" id="nextstep" aria-labelledby="nextstep-title">
-        <div class="project-frame" data-reveal><img src="assets/nextstep-dashboard.png" alt="NextStep learning dashboard showing the cybersecurity roadmap" width="2828" height="1618" loading="lazy"></div>
+        <div class="project-frame" data-reveal>
+          <a class="screenshot-link" href="assets/nextstep-dashboard.png" data-screenshot="NextStep" aria-label="Enlarge NextStep screenshot">
+            <img src="assets/nextstep-dashboard.png" alt="NextStep learning dashboard showing the cybersecurity roadmap" width="2828" height="1618" loading="lazy">
+            <span class="screenshot-enlarge" aria-hidden="true">Enlarge ↗</span>
+          </a>
+        </div>
         <div class="project-copy" data-reveal>
           <div class="project-heading">
             <p class="project-type">Student career guidance platform</p>
@@ -63,7 +68,12 @@
         </div>
       </article>
       <article class="project project-sentinel" id="llm-sentinel" aria-labelledby="sentinel-title">
-        <div class="project-frame" data-reveal><img src="assets/llm-sentinel-checker.png" alt="LLM Sentinel Message Checker with message and result panels" width="2838" height="1606" loading="lazy"></div>
+        <div class="project-frame" data-reveal>
+          <a class="screenshot-link" href="assets/llm-sentinel-checker.png" data-screenshot="LLM Sentinel" aria-label="Enlarge LLM Sentinel screenshot">
+            <img src="assets/llm-sentinel-checker.png" alt="LLM Sentinel Message Checker with message and result panels" width="2838" height="1606" loading="lazy">
+            <span class="screenshot-enlarge" aria-hidden="true">Enlarge ↗</span>
+          </a>
+        </div>
         <div class="project-copy" data-reveal>
           <div class="project-heading">
             <p class="project-type">Rule-based prompt-screening gateway</p>
@@ -107,5 +117,15 @@
     <a href="#top">Back to top ↑</a>
     <button type="button" class="motion-toggle" hidden>Pause motion</button>
   </footer>
+  <dialog class="screenshot-viewer" aria-labelledby="screenshot-title">
+    <div class="screenshot-toolbar">
+      <h2 id="screenshot-title">Project screenshot</h2>
+      <button type="button" class="screenshot-zoom" aria-controls="screenshot-image">Zoom in</button>
+      <form method="dialog"><button type="submit" autofocus>Close</button></form>
+    </div>
+    <div class="screenshot-stage" tabindex="0" role="region" aria-label="Screenshot. When zoomed, scroll to see more.">
+      <img id="screenshot-image" alt="">
+    </div>
+  </dialog>
 </body>
 </html>
