@@ -775,3 +775,16 @@ html:has(.screenshot-viewer[open]) { overflow: hidden; }
 }
 
 main { overflow-x: clip; }
+
+.work .atmosphere {
+  mask-image: linear-gradient(transparent, #000 9%, #000 91%, transparent);
+}
+[data-motion="on"] .work .atmosphere-fluid.is-painted { opacity: 1; }
+.project-slides .project-copy {
+  padding: clamp(1rem, 2vw, 1.65rem);
+  background: linear-gradient(135deg, #0b101aeb, #08090cf2 82%);
+  border-inline-start: 1px solid #9ab5ff38;
+}
+@media (max-width: 48rem) {
+  [data-motion="on"] .work .atmosphere-fluid.is-painted { opacity: .72; }
+}

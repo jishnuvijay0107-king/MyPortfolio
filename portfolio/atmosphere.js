@@ -96,6 +96,7 @@
       brush, image: brush.createImageData(width, height), surface,
       top: layer.getBoundingClientRect().top + window.scrollY,
       height: layer.clientHeight,
+      wide: Boolean(layer.closest(".work")),
     };
   }
 
@@ -109,6 +110,9 @@
       ? Math.max(.08, Math.min(.92, ((y + 1) * .5 * innerHeight - top) / field.height))
       : .48;
     const time = fluidTime / 1000;
+    const bloom = field.wide ? energy : energy * .48;
+    const envelope = 6.2 - bloom * 4.85;
+    const spectrum = .44 + bloom * .55;
     const drift = Math.sin(time * .55) * .11;
     const pulse = Math.cos(time * .69) * .09;
     let offset = 0;
@@ -121,21 +125,22 @@
         const dy = py - focusY - pulse;
         const fold = Math.sin(px * 5.4 - py * 2.9 + time * .48 + x * .8);
         const ridge = dy + dx * .52 + fold * .145;
-        const halo = Math.exp(-(6.2 - energy * 3.4) * (dx * dx + dy * dy));
-        const blue = Math.exp(-38 * ridge * ridge) * halo;
+        const halo = Math.exp(-envelope * (dx * dx + dy * dy));
+        const blue = Math.exp(-(38 - bloom * 23) * ridge * ridge) * halo;
         const branch = ridge + .20 + .12 * Math.cos(py * 7 - px * 4 - time * .36);
-        const ice = Math.exp(-72 * branch * branch) * halo;
+        const ice = Math.exp(-(72 - bloom * 41) * branch * branch) * halo;
+        const outer = ridge - .28 + Math.sin(px * 4.3 + time * .29) * .10;
+        const spill = bloom * .55 * Math.exp(-17 * outer * outer) * halo;
         const shadow = Math.exp(-60 * (dx * dx + (dy + .035) * (dy + .035)));
         const falloff = Math.min(1, py * 7, (1 - py) * 7, px * 9, (1 - px) * 9);
         const light = Math.max(0, 1 - shadow * .84) * falloff;
         const grain = ((column * 37 + row * 131 + (column * row) % 89) % 37) / 36;
         const color = px * 7.8 + py * 3.2 + fold + time * .32;
-        const spectrum = .44 + energy * .53;
-        const beam = Math.min(1, blue + ice * .75);
+        const beam = Math.min(1, blue + ice * .75 + spill);
         data[offset++] = 18 + beam * (33 + spectrum * (84 + 78 * Math.cos(color)));
         data[offset++] = 34 + beam * (41 + spectrum * (82 + 79 * Math.cos(color - 2.094)));
         data[offset++] = 64 + beam * (87 + spectrum * (59 + 58 * Math.cos(color + 2.094)));
-        data[offset++] = (blue * 176 + ice * 163) * light * (1 + energy * .73) + grain * 2;
+        data[offset++] = (blue * 176 + ice * 163 + spill * 172) * light * (1 + bloom * 1.1) + grain * 2;
       }
     }
 
@@ -148,7 +153,7 @@
     if (!motionEnabled()) return;
     const delta = lastFrame ? Math.min(time - lastFrame, 45) : 16;
     lastFrame = time;
-    energy *= Math.exp(-delta / 1750);
+    energy *= Math.exp(-delta / 2600);
     const ease = 1 - Math.exp(-delta / 170);
     x += (targetX - x) * ease;
     y += (targetY - y) * ease;
@@ -200,7 +205,7 @@
     if (!finePointer.matches || event.pointerType !== "mouse" || !motionEnabled()) return;
     const nextX = (event.clientX / innerWidth - .5) * 2;
     const nextY = (event.clientY / innerHeight - .5) * 2;
-    energy = Math.min(1, energy + Math.hypot(nextX - targetX, nextY - targetY) * .34);
+    energy = Math.min(1, energy + Math.hypot(nextX - targetX, nextY - targetY) * .62);
     targetX = nextX;
     targetY = nextY;
     schedule();
