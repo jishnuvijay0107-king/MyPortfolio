@@ -296,7 +296,7 @@ h3 { grid-column: 1; grid-row: 2 / span 2; font-size: clamp(2.4rem, 6.6vw, 6.4re
     animation-range: entry 13% cover 41%;
   }
 }
-[data-reveal]:focus-within { animation: none !important; }
+[data-reveal]:has(:focus-visible) { animation: none !important; }
 [data-motion="off"] { scroll-behavior: auto; }
 [data-motion="off"] :is(.project-frame img,.is-entering) { animation: none; }
 @media (max-width: 48rem) {
@@ -716,3 +716,62 @@ html:has(.screenshot-viewer[open]) { overflow: hidden; }
   width: max(1600px, 170%);
   height: auto;
 }
+
+.project-slides {
+  display: grid;
+  align-items: start;
+  gap: clamp(3rem, 7vw, 8rem);
+}
+.project-slides .project {
+  display: block;
+  margin-top: 0;
+  padding-bottom: 1.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.project-slides .project-copy {
+  display: block;
+  margin: 0;
+  padding: 1.45rem 0 0;
+  border: 0;
+  background: transparent;
+  text-shadow: 0 2px 12px var(--ink);
+}
+.project-slides .project-copy > * + * { margin-top: .85rem; }
+.project-slides .project-heading h3 { font-size: clamp(2.4rem, 5.4vw, 5.3rem); }
+.project-slides .screenshot-enlarge {
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: none;
+  pointer-events: auto;
+}
+.project-slides .screenshot-enlarge:hover { border-color: var(--blue); }
+.work .atmosphere {
+  inset-inline: 50% auto;
+  width: 100vw;
+  transform: translateX(-50%);
+}
+.contact .atmosphere { background: #08090c22; }
+
+@media (min-width: 54rem) {
+  .project-slides { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .project-slides .project-sentinel { margin-top: clamp(5rem, 15vw, 12rem); }
+}
+@keyframes project-slide-up {
+  from { transform: translateY(var(--project-travel, 58px)); opacity: .62; }
+  to { transform: none; opacity: 1; }
+}
+@supports (animation-timeline: view()) and (animation-range: entry 0% entry 75%) {
+  [data-motion="on"] .project-slides .project {
+    animation: project-slide-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 85%;
+  }
+  [data-motion="on"] .project-slides .project:has(:focus-visible) { animation: none; }
+}
+@media (max-width: 53.99rem) {
+  .project-slides .project { --project-travel: 25px; }
+}
+
+main { overflow-x: clip; }

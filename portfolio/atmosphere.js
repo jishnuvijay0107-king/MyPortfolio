@@ -6,6 +6,7 @@
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
   const smallScreen = window.matchMedia("(max-width: 48rem)");
   let targetX = 0;
+  let energy = 0;
   let targetY = 0;
   let x = 0;
   let y = 0;
@@ -120,7 +121,7 @@
         const dy = py - focusY - pulse;
         const fold = Math.sin(px * 5.4 - py * 2.9 + time * .48 + x * .8);
         const ridge = dy + dx * .52 + fold * .145;
-        const halo = Math.exp(-7 * (dx * dx + dy * dy));
+        const halo = Math.exp(-(6.2 - energy * 3.4) * (dx * dx + dy * dy));
         const blue = Math.exp(-38 * ridge * ridge) * halo;
         const branch = ridge + .20 + .12 * Math.cos(py * 7 - px * 4 - time * .36);
         const ice = Math.exp(-72 * branch * branch) * halo;
@@ -128,10 +129,13 @@
         const falloff = Math.min(1, py * 7, (1 - py) * 7, px * 9, (1 - px) * 9);
         const light = Math.max(0, 1 - shadow * .84) * falloff;
         const grain = ((column * 37 + row * 131 + (column * row) % 89) % 37) / 36;
-        data[offset++] = 15 + blue * 38 + ice * 64;
-        data[offset++] = 28 + blue * 64 + ice * 120;
-        data[offset++] = 52 + blue * 150 + ice * 133;
-        data[offset++] = (blue * 140 + ice * 128) * light + grain * 2;
+        const color = px * 7.8 + py * 3.2 + fold + time * .32;
+        const spectrum = .44 + energy * .53;
+        const beam = Math.min(1, blue + ice * .75);
+        data[offset++] = 18 + beam * (33 + spectrum * (84 + 78 * Math.cos(color)));
+        data[offset++] = 34 + beam * (41 + spectrum * (82 + 79 * Math.cos(color - 2.094)));
+        data[offset++] = 64 + beam * (87 + spectrum * (59 + 58 * Math.cos(color + 2.094)));
+        data[offset++] = (blue * 176 + ice * 163) * light * (1 + energy * .73) + grain * 2;
       }
     }
 
@@ -144,6 +148,7 @@
     if (!motionEnabled()) return;
     const delta = lastFrame ? Math.min(time - lastFrame, 45) : 16;
     lastFrame = time;
+    energy *= Math.exp(-delta / 1750);
     const ease = 1 - Math.exp(-delta / 170);
     x += (targetX - x) * ease;
     y += (targetY - y) * ease;
@@ -193,8 +198,11 @@
 
   window.addEventListener("pointermove", (event) => {
     if (!finePointer.matches || event.pointerType !== "mouse" || !motionEnabled()) return;
-    targetX = (event.clientX / innerWidth - .5) * 2;
-    targetY = (event.clientY / innerHeight - .5) * 2;
+    const nextX = (event.clientX / innerWidth - .5) * 2;
+    const nextY = (event.clientY / innerHeight - .5) * 2;
+    energy = Math.min(1, energy + Math.hypot(nextX - targetX, nextY - targetY) * .34);
+    targetX = nextX;
+    targetY = nextY;
     schedule();
   }, { passive: true });
 

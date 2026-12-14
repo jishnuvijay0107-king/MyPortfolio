@@ -80,7 +80,7 @@ if (typeof screenshotViewer?.showModal === "function") {
     stage.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }
 
-  document.querySelectorAll(".screenshot-link").forEach((link) => {
+  document.querySelectorAll(".screenshot-enlarge").forEach((link) => {
     link.setAttribute("aria-haspopup", "dialog");
     link.addEventListener("click", (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -88,7 +88,7 @@ if (typeof screenshotViewer?.showModal === "function") {
       opener = link;
       viewerTitle.textContent = link.dataset.screenshot;
       screenshot.src = link.href;
-      screenshot.alt = link.querySelector("img").alt;
+      screenshot.alt = link.closest(".project-frame").querySelector("img").alt;
       setZoom(false);
       screenshotViewer.showModal();
     });
