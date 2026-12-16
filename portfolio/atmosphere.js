@@ -91,8 +91,8 @@
 
     const width = smallScreen.matches ? 108 : 160;
     const wide = Boolean(layer.closest(".work"));
-    const viewportFog = wide && smallScreen.matches;
-    const heightInPage = Math.min(layer.clientHeight, viewportFog ? innerHeight : Infinity);
+
+    const heightInPage = Math.min(layer.clientHeight, wide ? innerHeight : Infinity);
     const aspect = heightInPage / Math.max(1, layer.clientWidth);
     const height = Math.max(48, Math.min(150, Math.round(width * aspect)));
     surface.width = width;
@@ -101,24 +101,83 @@
       brush, image: brush.createImageData(width, height), surface,
       top: layer.getBoundingClientRect().top + window.scrollY,
       height: heightInPage,
-      travel: layer.clientHeight - heightInPage,
-      wide, viewportFog,
+
+      wide,
     };
   }
 
-  function drawFluid(field) {
+  // Semi-Lagrangian transport. Carry velocity and dye together so a turn
+  // bends the previous stroke, even after the pointer has stopped.
+  function stir(field, dt) {
+    const {image, brush} = field;
+    const {width:w, height:h, data} = image;
+    if (!field.flow) {
+      field.flow = new Float32Array(w*h*5);
+      field.next = new Float32Array(w*h*5);
+      field.x = targetX;
+      field.y = targetY;
+      field.phase = 0;
+    }
+    const a = field.flow, b = field.next;
+    const dx = (targetX-field.x)*w*.5, dy = (targetY-field.y)*h*.5;
+    const speed = Math.hypot(dx,dy);
+    const radius = Math.min(w,h)*(.125+.08*energy);
+    const gain = Math.min(1, speed/(radius*.5));
+    const cx = (1+field.x)*w*.5+dx*.5, cy = (1+field.y)*h*.5+dy*.5;
+    field.x = targetX;
+    field.y = targetY;
+    field.phase += Math.min(speed/radius,.8)*.32;
+    const hue = field.phase;
+    const color = [
+      .36 + .19*Math.sin(hue*2),
+      .59 + .4*Math.cos(hue),
+      .71 + .29*Math.sin(hue),
+    ];
+    const decay = Math.exp(-dt/1300), drag = Math.exp(-dt/510);
+    const step = dt/33;
+    const force = .23*Math.min(1,radius/(speed+.01))/step;
+    for(let j=0,i=0,k=0;j<h;j++){
+      for(let l=0;l<w;l++,i+=5){
+        const u = Math.max(0,Math.min(w-1.001,l-a[i]*step));
+        const v = Math.max(0,Math.min(h-1.001,j-a[i+1]*step));
+        const fx=u%1, fy=v%1;
+        const p=5*(Math.floor(v)*w+Math.floor(u)), q=p+5*w;
+        for(let c=0;c<5;c++){
+          b[i+c]=(1-fy)*(a[p+c]*(1-fx)+a[p+c+5]*fx)
+            +fy*(a[q+c]*(1-fx)+a[q+c+5]*fx);
+        }
+        // A pair of counter-rotating eddies on opposite sides of the stroke.
+        const rx=(l-cx)/radius, ry=(j-cy)/radius;
+        const r=rx*rx+ry*ry, fall=Math.exp(-r);
+        const spin=2*(dx*ry-dy*rx);
+        b[i]=b[i]*drag+force*fall*(dx-ry*spin);
+        b[i+1]=b[i+1]*drag+force*fall*(dy+rx*spin);
+        const ink=gain*fall*(.12+r)*(.25+energy*.78);
+        for(let c=0;c<3;c++){
+          const n=i+2+c;
+          b[n]=b[n]*decay*(1-ink)+ink*color[c];
+          data[k++]=235*b[n]*b[n];
+        }
+        data[k++]=240;
+      }
+    }
+    field.flow=b;
+    field.next=a;
+    brush.putImageData(image,0,0);
+    field.surface.classList.add("is-painted");
+  }
+
+  function drawFluid(field, dt) {
+    if (field.wide) return stir(field, dt);
     const { brush, image, surface } = field;
     const { width, height, data } = image;
-    const offsetY = field.viewportFog ? Math.max(0, Math.min(field.travel, window.scrollY - field.top)) : 0;
-    const top = field.top + offsetY - window.scrollY;
-    if (field.viewportFog) surface.style.transform = "translate3d(0," + offsetY + "px,0)";
+    const top = field.top - window.scrollY;
     const focusX = .5 + x * .36;
     const pointerY = Math.max(.08, Math.min(.92, ((y + 1) * .5 * innerHeight - top) / field.height));
     const follow = finePointer.matches ? 1 : touchWeight;
     const focusY = .48 + (pointerY - .48) * follow;
     const time = fluidTime / 1000;
-    const touchBloom = field.viewportFog ? touchWeight : 0;
-    const bloom = field.wide ? Math.max(energy, touchBloom * .84) : energy * .48;
+    const bloom = energy * .48;
     const envelope = 6.2 - bloom * 4.85;
     const spectrum = .44 + bloom * .55;
     const drift = Math.sin(time * .55) * .11;
@@ -140,8 +199,8 @@
         const outer = ridge - .28 + Math.sin(px * 4.3 + time * .29) * .10;
         const spill = bloom * .55 * Math.exp(-17 * outer * outer) * halo;
         const shadow = Math.exp(-60 * (dx * dx + (dy + .035) * (dy + .035)));
-        const edge = field.viewportFog ? .36 : 0;
-        const falloff = Math.min(1, py * 5 + edge, (1 - py) * 5 + edge, px * 9 + edge, (1 - px) * 9 + edge);
+
+        const falloff = Math.min(1, py * 5, (1 - py) * 5, px * 9, (1 - px) * 9);
         const light = Math.max(0, 1 - shadow * .84) * falloff;
         const grain = ((column * 37 + row * 131 + (column * row) % 89) % 37) / 36;
         const color = px * 7.8 + py * 3.2 + fold + time * .32;
@@ -149,7 +208,7 @@
         data[offset++] = 18 + beam * (33 + spectrum * (84 + 78 * Math.cos(color)));
         data[offset++] = 34 + beam * (41 + spectrum * (82 + 79 * Math.cos(color - 2.094)));
         data[offset++] = 64 + beam * (87 + spectrum * (59 + 58 * Math.cos(color + 2.094)));
-        data[offset++] = (blue * 176 + ice * 163 + spill * 172) * light * (1 + bloom * 1.1) + grain * 2 + touchBloom * halo * 63;
+        data[offset++] = (blue * 176 + ice * 163 + spill * 172) * light * (1 + bloom * 1.1) + grain * 2;
       }
     }
 
@@ -169,13 +228,13 @@
     const touchEase = 1 - Math.exp(-delta / (touchId !== null ? 80 : 500));
     touchWeight += (Number(touchId !== null) - touchWeight) * touchEase;
 
-    const updateFluid = fogLayers.size && time - lastFluidDraw >= (smallScreen.matches ? 55 : 38);
+    const updateFluid = fogLayers.size && time - lastFluidDraw >= (smallScreen.matches ? 31 : 25);
     if (updateFluid) fluidTime += Math.min(time - lastFluidDraw, 75);
 
     for (const [layer, field] of fogLayers) {
       layer.style.setProperty("--fog-x", (x * innerWidth * .28).toFixed(1) + "px");
       layer.style.setProperty("--fog-y", (y * innerHeight * .12).toFixed(1) + "px");
-      if (field && updateFluid) drawFluid(field);
+      if (field && updateFluid) drawFluid(field, Math.min(60,time-lastFluidDraw));
     }
     if (updateFluid) lastFluidDraw = time;
 
@@ -222,6 +281,9 @@
   }
 
   function centerGlow() {
+    for (const field of fogLayers.values()) {
+      if (field?.wide) field.x = field.y = 0;
+    }
     targetX = 0;
     targetY = 0;
     schedule();
@@ -243,6 +305,12 @@
     touchId = touch.identifier;
     energy = Math.max(energy, .44);
     moveGlow(touch.clientX, touch.clientY, 0);
+    for (const field of fogLayers.values()) {
+      if (field?.wide) {
+        field.x = targetX;
+        field.y = targetY;
+      }
+    }
   }, { passive: true });
 
   window.addEventListener("touchmove", (event) => {
