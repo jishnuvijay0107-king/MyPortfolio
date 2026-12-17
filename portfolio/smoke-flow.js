@@ -10,12 +10,13 @@ function shedLight(
   u,
   v,
   { rect, innerWidth, innerHeight, scrollY, release },
+  spread,
 ) {
   const cx = ((rect.left + rect.width / 2) * w) / innerWidth;
   const cy = ((rect.top + rect.height / 2) * h) / innerHeight;
   const radius = (rect.width * 0.212 * w) / innerWidth;
   const progress = Math.min(1, scrollY / (innerHeight * 0.66));
-  const width = Math.max(2, radius * (0.106 + 0.097 * progress));
+  const width = spread * Math.max(2, radius * (0.106 + 0.097 * progress));
   const reach = Math.ceil(width * 2);
   const amount = Math.min(0.45, release * 2.5);
 
@@ -60,7 +61,7 @@ function shedLight(
     }
   }
 }
-function stir(field, { dt, targetX, targetY, energy, plume, origin }) {
+function stir(field, { dt, targetX, targetY, energy, plume, origin, spread = 1 }) {
   const { image } = field;
   const { width: w, height: h, data } = image;
   const count = w * h,
@@ -87,7 +88,7 @@ function stir(field, { dt, targetX, targetY, energy, plume, origin }) {
   field.y = targetY;
   const speed = Math.hypot(dx, dy),
     scale = Math.min(w, h);
-  const radius = scale * (0.045 + 0.036 * energy);
+  const radius = spread * scale * (0.045 + 0.036 * energy);
   const hue = (field.phase += (speed / scale) * 1.85);
   const color = [0, -2.094, 2.094].map(
     (offset) => 0.14 + 0.86 * (0.5 + 0.5 * Math.cos(hue + offset + 3)) ** 1.6,
@@ -124,7 +125,7 @@ function stir(field, { dt, targetX, targetY, energy, plume, origin }) {
       }
     }
   }
-  if (plume) shedLight(w, h, a, u, v, plume);
+  if (plume) shedLight(w, h, a, u, v, plume, spread);
   const end = count - w - 1;
   // No through-flow or wraparound at the viewport edges.
   for (let i = 0; i < count; i += w) {

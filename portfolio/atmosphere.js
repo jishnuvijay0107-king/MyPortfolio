@@ -3,6 +3,7 @@
   const canvas = document.querySelector("#smoke");
   const brush = canvas.getContext("2d");
   const compact = matchMedia("(pointer: coarse), (max-width: 48rem)");
+  const phone = matchMedia("(max-width: 48rem), (pointer: coarse) and (max-height: 32rem)");
   let orbitCanvas = document.querySelector("#orbit");
   let transferred = false,
     drawOrbit,
@@ -163,7 +164,8 @@
       };
       release *= 0.46;
     }
-    const input = { dt, targetX, targetY, energy, plume, origin };
+    const spread = phone.matches ? 0.92 : 1;
+    const input = { dt, targetX, targetY, energy, plume, origin, spread };
     origin = null;
     if (worker) {
       pixels ??= new Uint8ClampedArray(canvas.width * canvas.height * 4);
