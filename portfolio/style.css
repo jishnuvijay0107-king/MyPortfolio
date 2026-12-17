@@ -502,10 +502,13 @@ p {
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-motion="on"] .hero-scene {
-    transform: translate(var(--dx, 0px), var(--dy, 0px))
+    transform: translate(
+        var(--dx, 0px),
+        calc(var(--dy, 0px) + var(--carry, 0px))
+      )
       scale(calc(1 + var(--exit, 0) * 0.27));
     opacity: calc(1 - var(--exit, 0));
-    transition: transform 0.32s ease-out;
+    rotate: calc(var(--exit, 0) * 14deg);
   }
   [data-motion="on"] .hero-scene > * {
     animation: ignition 2s cubic-bezier(0.18, 0.68, 0.18, 1) both;
@@ -520,9 +523,9 @@ p {
   }
   [data-motion="on"] .project:not(:has(:focus-visible)) {
     --r: var(--rest, 0);
-    translate: calc(var(--side) * var(--r) * 24%) calc(var(--r) * 18svh);
+    translate: calc(var(--side) * var(--r) * 12%) calc(var(--r) * 21svh);
     scale: calc(1 - var(--r) * 0.24);
-    rotate: calc(var(--side) * var(--r) * 5deg);
+    rotate: calc(var(--side) * var(--r) * 2deg);
     opacity: calc(1 - var(--r));
   }
   [data-motion="on"] .project img {
