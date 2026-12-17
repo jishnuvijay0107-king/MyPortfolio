@@ -92,6 +92,7 @@
     transfer = null;
   }
   let prevScroll = -1;
+  const smokeLifetime = 3000;
   let activeUntil = 0;
   let targetX = 0,
     targetY = 0,
@@ -165,7 +166,8 @@
       release *= 0.46;
     }
     const spread = phone.matches ? 0.92 : 1;
-    const input = { dt, targetX, targetY, energy, plume, origin, spread };
+    const idle = performance.now() > activeUntil - smokeLifetime + 150;
+    const input = { dt, targetX, targetY, energy, plume, origin, spread, idle };
     origin = null;
     if (worker) {
       pixels ??= new Uint8ClampedArray(canvas.width * canvas.height * 4);
@@ -201,6 +203,12 @@
     if (root.dataset.motion !== "on" || document.hidden) return;
     // Sample geometry once, before changing any styles.
     const dt = Math.min(64, time - last);
+    if (activeUntil && time >= activeUntil) {
+      // Clear the last frame and invalidate any pending worker response.
+      activeUntil = 0;
+      energy = release = 0;
+      resize();
+    }
     const smokeDue = !busy && time < activeUntil && dt >= 30;
     const bounds =
       gesture || (smokeDue && release > 0.001)
@@ -235,7 +243,7 @@
       const progress = position(scrollY);
       if (prevScroll >= 0 && progress > position(prevScroll)) {
         release += progress - position(prevScroll);
-        activeUntil = time + 15000;
+        activeUntil = time + smokeLifetime;
       }
       if (scrollY < prevScroll) release = 0;
 
@@ -283,7 +291,7 @@
         y,
         start: start || gesture?.start,
       };
-    activeUntil = performance.now() + 15000;
+    activeUntil = performance.now() + smokeLifetime;
     if (start) {
       origin = { x, y };
     }
