@@ -341,36 +341,15 @@ p {
   translate: -50% -50%;
   pointer-events: none;
 }
-#print {
-  width: 100%;
-  display: block;
-  filter: drop-shadow(0 0 14px #136cff88);
-}
-.beam {
+.eclipse,
+#orbit {
   position: absolute;
-  top: 48%;
-  left: 9%;
-  width: 82%;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    #80ceff,
-    #fff,
-    #80ceff,
-    transparent
-  );
-  box-shadow: 0 0 19px #37afff;
-  opacity: 0;
+  inset: -22%;
+  width: 144%;
+  height: auto;
 }
-.beam:before {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: 8rem;
-  background: linear-gradient(transparent, #169aff40);
-  mask-image: linear-gradient(90deg, transparent, black, transparent);
+.eclipse {
+  mask-image: radial-gradient(circle, black 46%, transparent 70%);
 }
 .section {
   padding-block: clamp(4rem, 9vw, 10rem);
@@ -492,28 +471,21 @@ p {
   border: none;
   cursor: pointer;
 }
-@keyframes scan {
+@keyframes ignition {
   0% {
-    top: 8%;
     opacity: 0;
+    scale: 0.75;
+    rotate: 12deg;
   }
-  25%,
-  65% {
+  48% {
     opacity: 1;
+    filter: brightness(1.65);
   }
   100% {
-    top: 92%;
-    opacity: 0;
-  }
-}
-@keyframes develop {
-  from {
-    clip-path: inset(0 0 100%);
-    scale: 1.15;
-  }
-  to {
-    clip-path: inset(0);
+    opacity: 1;
     scale: 1;
+    rotate: 0deg;
+    filter: brightness(1);
   }
 }
 @keyframes emerge {
@@ -535,13 +507,8 @@ p {
     opacity: calc(1 - var(--exit, 0));
     transition: transform 0.32s ease-out;
   }
-  [data-motion="on"] #print {
-    animation: develop 1.45s ease-in-out both;
-  }
-  [data-motion="on"] .beam {
-    animation:
-      scan 1.45s ease-in-out,
-      scan 4s 3s ease-in-out infinite;
+  [data-motion="on"] .hero-scene > * {
+    animation: ignition 2s cubic-bezier(0.18, 0.68, 0.18, 1) both;
   }
   [data-motion="on"] h1,
   [data-motion="on"] .hero-role,

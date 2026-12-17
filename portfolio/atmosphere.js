@@ -2,52 +2,32 @@
   const root = document.documentElement;
   const canvas = document.querySelector("#smoke");
   const brush = canvas.getContext("2d");
-  const print = document.querySelector("#print").getContext("2d");
-  // Synthetic whorl with broken ridges dissolving into specks at the edges.
-  function fingerprint() {
-    let seed = 153;
-    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    print.translate(600, 575);
-    print.rotate(0.35);
-    const light = print.createLinearGradient(-380, -320, 350, 320);
-    ["#1652ff", "#98faff", "#409bff", "#305bfb", "#8ccfff"].forEach((c, i) =>
-      light.addColorStop(i / 4, c),
-    );
-    print.fillStyle = light;
-    for (let y = -525; y < 530; y += 2) {
-      for (let x = -400; x < 400; x += 2) {
-        const v = y / 490,
-          u = x / 370;
-        const edge = Math.hypot(u * (1 + 0.11 * v), v);
-        if (edge > 1.05) continue;
-        const a = u + 0.12 * Math.sin(v * 4 + u) - 0.06;
-        const b = v + 0.12 * Math.sin(u * 3 + v) + 0.11;
-        const r = Math.hypot(a, b);
-        const fold =
-          Math.hypot(a, b * 0.8) - 0.22 * Math.exp(-8 * a * a) * Math.max(0, b);
-        const phase =
-          fold * 136 + 2 * Math.atan2(b, a) + 0.85 * Math.sin(14 * u + 6 * v);
-        const dissolve = Math.max(0, edge - 0.61 + 0.18 * Math.sin(4 * v - u));
-        if (
-          Math.cos(phase) < 0.22 + 0.18 * Math.sin(y * 0.06 + x * 0.04) ||
-          rand() < dissolve ||
-          r < 0.02
-        )
-          continue;
-        const scatter = rand() < 0.045 ? 230 : 90 * dissolve * dissolve;
-        print.globalAlpha =
-          Math.min(1, (1.06 - edge) * 5) * (0.3 + 0.7 * rand());
-        const size = 1 + rand() * 2;
-        print.fillRect(
-          x + (rand() - 0.5) * scatter,
-          y + (rand() - 0.5) * scatter,
-          size,
-          size,
-        );
-      }
+  const orbit = document.querySelector("#orbit").getContext("2d");
+  const sparks = Array.from({ length: 560 }, () => ({
+    radius: 1.14 + Math.random() ** 1.7 * 1.78,
+    phase: Math.random() * Math.PI * 2,
+    tilt: 0.13 + 0.065 * Math.random(),
+    length: 0.005 + 0.082 * Math.random() ** 4,
+  }));
+  orbit.translate(480, 480);
+  orbit.rotate(-0.349);
+  orbit.scale(960 / 6.8, 960 / 6.8);
+  orbit.strokeStyle = "#cdfaff";
+  orbit.lineWidth = 0.008;
+  function orbitFrame(time) {
+    orbit.clearRect(-5, -5, 10, 10);
+    for (const { radius, phase, tilt, length } of sparks) {
+      const a = phase + (time * 0.00062) / radius ** 1.5;
+      const x = radius * Math.cos(a),
+        y = radius * tilt * Math.sin(a);
+      if (y < 0 && x * x + y * y < 1.04) continue;
+      orbit.globalAlpha = 0.78 * (1 - (radius - 1.14) / 1.78);
+      orbit.beginPath();
+      orbit.ellipse(0, 0, radius, radius * tilt, 0, a, a + length);
+      orbit.stroke();
     }
   }
-  fingerprint();
+  let lastOrbit = 0;
   let prevScroll = -1;
   let activeUntil = 0;
   let targetX = 0,
@@ -97,15 +77,15 @@
     field.y = targetY;
     const speed = Math.hypot(dx, dy),
       scale = Math.min(w, h);
-    const radius = scale * (0.041 + 0.029 * energy);
+    const radius = scale * (0.05 + 0.04 * energy);
     const hue = (field.phase += (speed / scale) * 1.85);
     const color = [0, -2.094, 2.094].map(
       (offset) => 0.14 + 0.86 * (0.5 + 0.5 * Math.cos(hue + offset + 3)) ** 1.6,
     );
-    const drag = Math.exp(-dt / 1550),
-      fade = Math.exp(-dt / 2150);
-    const strength = Math.min(1, speed / radius);
-    const push = (0.44 * Math.min(1, radius / (speed + 0.001))) / step;
+    const drag = Math.exp(-dt / 1960),
+      fade = Math.exp(-dt / 3250);
+    const strength = Math.min(1, speed / (radius * 0.73));
+    const push = (0.28 * Math.min(1, radius / (speed + 0.001))) / step;
     const inv = 1 / (speed * speed + 0.0001);
     // Deposit a ribbon along the whole sampled gesture, including fast swipes.
     for (let j = 0, i = 0; j < h; j++) {
@@ -119,15 +99,16 @@
         const rx = (x - f * dx) / radius,
           ry = (y - f * dy) / radius;
         const wake =
-          (dx * ry - dy * rx) * 0.86 + speed * 0.38 * Math.sin(hue * 3);
+          (dx * ry - dy * rx) * 0.96 +
+          speed * 0.56 * Math.sin(hue * 2.4 + Math.sin(hue));
         u[i] = a[k] * drag + (dx - ry * wake) * force;
         v[i] =
           a[k + 1] * drag +
           (dy + rx * wake) * force -
-          0.028 * step * (a[k + 2] + a[k + 3] + a[k + 4]);
+          0.019 * step * (a[k + 2] + a[k + 3] + a[k + 4]);
         if (r < 8 && strength > 0) {
           const ink =
-            strength * (0.42 * Math.exp(-r * 0.65) + 0.5 * Math.exp(-r * 11));
+            strength * (0.39 * Math.exp(-r * 0.52) + 0.5 * Math.exp(-r * 11));
           for (let c = 0; c < 3; c++)
             a[k + 2 + c] += ink * (color[c] - a[k + 2 + c] * 0.74);
         }
@@ -147,7 +128,7 @@
       const gx = Math.abs(curl[i + 1]) - Math.abs(curl[i - 1]);
       const gy = Math.abs(curl[i + w]) - Math.abs(curl[i - w]);
       const spin =
-        (0.29 * step * curl[i]) / Math.sqrt(gx * gx + gy * gy + 0.00001);
+        (0.285 * step * curl[i]) / Math.sqrt(gx * gx + gy * gy + 0.00001);
       u[i] += gy * spin;
       v[i] -= gx * spin;
     }
@@ -205,6 +186,10 @@
   function paint(time) {
     frame = 0;
     if (root.dataset.motion !== "on" || document.hidden) return;
+    if (scrollY < innerHeight && time - lastOrbit >= 30) {
+      orbitFrame(time);
+      lastOrbit = time;
+    }
     const dt = Math.min(64, time - last);
     if (time < activeUntil && dt >= 30) {
       energy *= Math.exp(-dt / 2300);
@@ -233,7 +218,7 @@
       if (activeUntil) resize();
       start = true;
     }
-    activeUntil = performance.now() + 9500;
+    activeUntil = performance.now() + 15000;
     if (start) {
       field.x = x;
       field.y = y;
