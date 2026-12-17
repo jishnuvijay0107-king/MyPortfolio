@@ -92,7 +92,7 @@
     transfer = null;
   }
   let prevScroll = -1;
-  const smokeLifetime = 3000;
+  const smokeLifetime = 9000;
   let activeUntil = 0;
   let targetX = 0,
     targetY = 0,

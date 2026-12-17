@@ -94,7 +94,7 @@ function stir(field, { dt, targetX, targetY, energy, plume, origin, spread = 1, 
     (offset) => 0.14 + 0.86 * (0.5 + 0.5 * Math.cos(hue + offset + 3)) ** 1.6,
   );
   const drag = Math.exp(-dt / (idle ? 650 : 1960)),
-    fade = Math.exp(-dt / (idle ? 510 : 3250));
+    fade = Math.exp(-dt / (idle ? 1880 : 3250));
   const strength = Math.min(1, speed / (radius * 0.73));
   const push = (0.28 * Math.min(1, radius / (speed + 0.001))) / step;
   const inv = 1 / (speed * speed + 0.0001);
