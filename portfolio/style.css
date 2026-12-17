@@ -231,8 +231,8 @@ main {
   height: 100%;
   pointer-events: none;
   z-index: -1;
-  filter: blur(10px);
-  transform: scale(1.06);
+  filter: blur(2px);
+  transform: scale(1.025);
   opacity: 0.95;
 }
 h1,
