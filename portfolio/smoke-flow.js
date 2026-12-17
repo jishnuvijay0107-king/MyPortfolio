@@ -15,7 +15,7 @@ function shedLight(
   const cy = ((rect.top + rect.height / 2) * h) / innerHeight;
   const radius = (rect.width * 0.212 * w) / innerWidth;
   const progress = Math.min(1, scrollY / (innerHeight * 0.66));
-  const width = Math.max(2, radius * (0.115 + 0.105 * progress));
+  const width = Math.max(2, radius * (0.106 + 0.097 * progress));
   const reach = Math.ceil(width * 2);
   const amount = Math.min(0.45, release * 2.5);
 
@@ -54,7 +54,7 @@ function shedLight(
         v[i] += ink * vy;
         for (let c = 0; c < 3; c++) {
           const k = i * 5 + 2 + c;
-          a[k] += 0.62 * ink * (rgb[c] - a[k] * 0.8);
+          a[k] += 0.59 * ink * (rgb[c] - a[k] * 0.8);
         }
       }
     }
@@ -87,7 +87,7 @@ function stir(field, { dt, targetX, targetY, energy, plume, origin }) {
   field.y = targetY;
   const speed = Math.hypot(dx, dy),
     scale = Math.min(w, h);
-  const radius = scale * (0.05 + 0.04 * energy);
+  const radius = scale * (0.045 + 0.036 * energy);
   const hue = (field.phase += (speed / scale) * 1.85);
   const color = [0, -2.094, 2.094].map(
     (offset) => 0.14 + 0.86 * (0.5 + 0.5 * Math.cos(hue + offset + 3)) ** 1.6,
@@ -120,7 +120,7 @@ function stir(field, { dt, targetX, targetY, energy, plume, origin }) {
         const ink =
           strength * (0.39 * Math.exp(-r * 0.52) + 0.5 * Math.exp(-r * 11));
         for (let c = 0; c < 3; c++)
-          a[k + 2 + c] += ink * (color[c] - a[k + 2 + c] * 0.74);
+          a[k + 2 + c] += ink * (0.94 * color[c] - a[k + 2 + c] * 0.74);
       }
     }
   }
