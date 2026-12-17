@@ -2,18 +2,46 @@
   const root = document.documentElement;
   const canvas = document.querySelector("#smoke");
   const brush = canvas.getContext("2d");
-  const orbit = document.querySelector("#orbit").getContext("2d");
-  const sparks = Array.from({ length: 560 }, () => ({
-    radius: 1.14 + Math.random() ** 1.7 * 1.78,
-    phase: Math.random() * Math.PI * 2,
-    tilt: 0.13 + 0.065 * Math.random(),
-    length: 0.005 + 0.082 * Math.random() ** 4,
-  }));
-  orbit.translate(480, 480);
-  orbit.rotate(-0.349);
-  orbit.scale(960 / 6.8, 960 / 6.8);
+  const compact = matchMedia("(pointer: coarse), (max-width: 48rem)");
+  let orbitCanvas = document.querySelector("#orbit");
+  let transferred = false,
+    drawOrbit,
+    orbitWorker,
+    orbitBusy = false,
+    transfer;
+  function fallbackOrbit() {
+    orbitWorker?.terminate();
+    orbitWorker = null;
+    if (transferred) {
+      const replacement = orbitCanvas.cloneNode(false);
+      orbitCanvas.replaceWith(replacement);
+      orbitCanvas = replacement;
+      transfer = null;
+    }
+    drawOrbit = createOrbitRenderer(orbitCanvas);
+    orbitBusy = false;
+  }
+  if (
+    compact.matches &&
+    orbitCanvas.transferControlToOffscreen &&
+    window.Worker &&
+    location.protocol !== "file:"
+  ) {
+    try {
+      orbitWorker = new Worker("orbit-renderer.js");
+      orbitWorker.onmessage = () => {
+        orbitBusy = false;
+      };
+      orbitWorker.onerror = fallbackOrbit;
+      transfer = orbitCanvas.transferControlToOffscreen();
+      transferred = true;
+    } catch {
+      fallbackOrbit();
+    }
+  } else fallbackOrbit();
+
   // Track the pointer in polar coordinates around the actual artwork.
-  const tau = 2 * Math.PI;
+
   const wrap = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
   let angle = 0,
     aim = 0,
@@ -22,14 +50,9 @@
     phaseTime = 0;
   let inputTime = -Infinity,
     lastOrbit = 0;
-  const dust = Array.from({ length: 240 }, () => ({
-    angle: Math.random() * tau,
-    offset: Math.random() ** 2,
-    size: 0.002 + Math.random() * 0.009,
-  }));
-  function steer(px, py, start) {
+  function steer(px, py, start, bounds) {
     const now = performance.now();
-    const bounds = scene.getBoundingClientRect();
+
     const x = px - bounds.left - bounds.width / 2,
       y = py - bounds.top - bounds.height / 2;
     const distance = Math.hypot(x, y);
@@ -44,11 +67,6 @@
     aim = next;
   }
 
-  const flare = orbit.createRadialGradient(0, 0, 0, 0, 0, 0.62);
-  flare.addColorStop(0, "#ffffff");
-  flare.addColorStop(0.08, "#abeaffed");
-  flare.addColorStop(0.3, "#227aff80");
-  flare.addColorStop(1, "#003cff00");
   function orbitFrame(time) {
     const dt = Math.min(0.05, (time - lastOrbit) / 1000);
     const tracking = time - inputTime < 150;
@@ -59,64 +77,18 @@
       : (0.27 + momentum) * dt;
     angle += turn;
     phaseTime += (0.62 + momentum * 0.9) * dt + turn * 0.46;
-    orbit.clearRect(-5, -5, 10, 10);
-    orbit.save();
-    orbit.globalCompositeOperation = "lighter";
-    orbit.strokeStyle = "#b3eaff";
-    orbit.lineWidth = 0.008 + 0.004 * heat;
-    for (const { radius, phase, tilt, length } of sparks) {
-      const a = phase + phaseTime / radius ** 1.5;
-      const x = radius * Math.cos(a),
-        y = radius * tilt * Math.sin(a);
-      if (y < 0 && x * x + y * y < 1.04) continue;
-      orbit.globalAlpha = (0.58 + 0.4 * heat) * (1 - (radius - 1.14) / 1.78);
-      orbit.beginPath();
-      orbit.ellipse(
-        0,
-        0,
-        radius,
-        radius * tilt,
-        0,
-        a,
-        a + length * (1 + heat * 2),
-      );
-      orbit.stroke();
+    // Advance motion every frame, but never enqueue stale draws.
+    if (orbitBusy) return;
+    const state = { angle, phaseTime, heat, momentum };
+    if (!orbitWorker) {
+      drawOrbit(state);
+      return;
     }
-
-    // The bright leading edge trails a softer arc and a spiral of dust.
-    const direction = momentum < -0.1 ? -1 : 1;
-    orbit.rotate(angle);
-    orbit.globalAlpha = 0.22 + 0.72 * heat;
-    orbit.save();
-    orbit.translate(1, 0);
-    orbit.fillStyle = flare;
-    orbit.fillRect(-0.62, -0.62, 1.24, 1.24);
-    orbit.restore();
-    for (let i = 0; i < 42; i++) {
-      const a = -direction * i * 0.04;
-      orbit.globalAlpha = (0.22 + 0.75 * heat) * (1 - i / 42) ** 2;
-      orbit.lineWidth = 0.022 - i * 0.0004;
-      orbit.beginPath();
-      orbit.arc(0, 0, 1.01, a - 0.022, a + 0.022);
-      orbit.stroke();
-    }
-    orbit.strokeStyle = "#91dbff";
-    for (const dot of dust) {
-      const a = dot.angle + phaseTime / (1 + dot.offset) - angle;
-      const r =
-        1.03 +
-        dot.offset * (0.42 + 0.39 * heat) +
-        0.035 * Math.sin(a * 3 + phaseTime);
-      orbit.globalAlpha =
-        (0.13 + 0.84 * heat) *
-        (1 - dot.offset * 0.75) *
-        (0.58 + 0.41 * Math.cos(a + dot.offset * 3));
-      orbit.lineWidth = dot.size;
-      orbit.beginPath();
-      orbit.arc(0, 0, r, a, a + 0.008 + dot.size * heat * 6);
-      orbit.stroke();
-    }
-    orbit.restore();
+    orbitBusy = true;
+    if (transfer) {
+      orbitWorker.postMessage({ ...state, canvas: transfer }, [transfer]);
+    } else orbitWorker.postMessage(state);
+    transfer = null;
   }
   let prevScroll = -1;
   let activeUntil = 0;
@@ -126,7 +98,7 @@
     field,
     last = 0,
     frame = 0;
-  const compact = matchMedia("(pointer: coarse), (max-width: 48rem)");
+
   let generation = 0;
   function resize() {
     generation++;
@@ -178,10 +150,10 @@
       worker = null;
     }
   }
-  function renderSmoke(dt) {
+  function renderSmoke(dt, bounds) {
     let plume;
     if (release > 0.001) {
-      const { left, top, width, height } = scene.getBoundingClientRect();
+      const { left, top, width, height } = bounds;
       plume = {
         rect: { left, top, width, height },
         innerWidth,
@@ -225,10 +197,21 @@
   function paint(time) {
     frame = 0;
     if (root.dataset.motion !== "on" || document.hidden) return;
+    // Sample geometry once, before changing any styles.
+    const dt = Math.min(64, time - last);
+    const smokeDue = !busy && time < activeUntil && dt >= 30;
+    const bounds =
+      gesture || (smokeDue && release > 0.001)
+        ? scene.getBoundingClientRect()
+        : null;
+    const tops =
+      scrollY !== prevScroll
+        ? projects.map((el) => el.offsetTop - scrollY)
+        : null;
     if (gesture) {
       const { px, py, x, y, start } = gesture;
       gesture = null;
-      steer(px, py, start);
+      steer(px, py, start, bounds);
       scene.style.setProperty("--dx", x * 10 + "px");
       scene.style.setProperty("--dy", y * 8 + "px");
     }
@@ -239,10 +222,9 @@
       orbitFrame(time);
       lastOrbit = time;
     }
-    const dt = Math.min(64, time - last);
-    if (!busy && time < activeUntil && dt >= 30) {
+    if (smokeDue) {
       energy *= Math.exp(-dt / 2300);
-      renderSmoke(dt);
+      renderSmoke(dt, bounds);
       last = time;
     }
     if (scrollY !== prevScroll) {
@@ -254,7 +236,7 @@
         activeUntil = time + 15000;
       }
       if (scrollY < prevScroll) release = 0;
-      const tops = projects.map((el) => el.offsetTop - scrollY);
+
       prevScroll = scrollY;
       scene.style.setProperty(
         "--exit",

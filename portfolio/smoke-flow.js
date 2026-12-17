@@ -19,6 +19,9 @@ function shedLight(
   const reach = Math.ceil(width * 2);
   const amount = Math.min(0.45, release * 2.5);
 
+  // The Gaussian is separable. Evaluate each axis once per plume.
+  const weights = new Float64Array(w);
+  const falloff = -1 / (width * width);
   for (let n = 0; n < 42; n++) {
     const angle = (n * Math.PI) / 21 + progress * 2;
     const wave = Math.sin(angle * 5 - progress * 9);
@@ -32,21 +35,23 @@ function shedLight(
       (off) => 0.085 + 0.915 * (0.5 + 0.5 * Math.cos(hue + off)) ** 2,
     );
     const strength = amount * (0.52 + 0.48 * wave);
+    const left = Math.max(1, Math.floor(x - reach)),
+      right = Math.min(w - 1, x + reach);
+    for (let l = left; l < right; l++)
+      weights[l] = Math.exp((l - x) ** 2 * falloff);
+    const vx = dx * wave * 4 - dy * 4 - 2,
+      vy = dy * wave * 4 + dx * 4 + 1.9;
     for (
       let j = Math.max(1, Math.floor(y - reach));
       j < Math.min(h - 1, y + reach);
       j++
     ) {
-      for (
-        let l = Math.max(1, Math.floor(x - reach));
-        l < Math.min(w - 1, x + reach);
-        l++
-      ) {
+      const row = strength * Math.exp((j - y) ** 2 * falloff);
+      for (let l = left; l < right; l++) {
         const i = j * w + l;
-        const ink =
-          strength * Math.exp(-((l - x) ** 2 + (j - y) ** 2) / (width * width));
-        u[i] += ink * (dx * wave * 4 - dy * 4 - 2);
-        v[i] += ink * (dy * wave * 4 + dx * 4 + 1.9);
+        const ink = row * weights[l];
+        u[i] += ink * vx;
+        v[i] += ink * vy;
         for (let c = 0; c < 3; c++) {
           const k = i * 5 + 2 + c;
           a[k] += 0.62 * ink * (rgb[c] - a[k] * 0.8);
