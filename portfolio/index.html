@@ -11,6 +11,7 @@
   <script src="atmosphere.js" defer></script>
 </head>
 <body id="top">
+  <canvas id="smoke" aria-hidden="true"></canvas>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="header-inner shell">
@@ -25,8 +26,8 @@
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-scene" aria-hidden="true">
-        <img class="hero-art" src="assets/blue-passage.webp" alt="" fetchpriority="high">
-        <canvas class="hero-waves"></canvas>
+        <canvas id="print" width="1200" height="1200"></canvas>
+        <div class="beam"></div>
       </div>
       <div class="hero-content shell">
         <p class="hero-role">Cybersecurity student</p>
@@ -41,14 +42,9 @@
       </div>
     </section>
     <section class="work shell section" id="work" aria-labelledby="work-title">
-      <div class="atmosphere" aria-hidden="true"><div class="atmosphere-fog"></div><canvas class="atmosphere-fluid"></canvas></div>
       <div class="work-heading">
         <div class="work-trace" aria-hidden="true"><span></span></div>
         <h2 id="work-title" data-reveal>Selected work</h2>
-      </div>
-      <div class="project-index" aria-label="Jump to a project">
-        <a href="#nextstep">NextStep <span aria-hidden="true">↓</span></a>
-        <a href="#llm-sentinel">LLM Sentinel <span aria-hidden="true">↓</span></a>
       </div>
       <div class="project-slides">
         <article class="project project-nextstep" id="nextstep" aria-labelledby="nextstep-title">
@@ -86,7 +82,6 @@
       </div>
     </section>
     <section class="about-section" id="about" aria-labelledby="about-title">
-      <div class="atmosphere" aria-hidden="true"><div class="atmosphere-fog"></div><canvas class="atmosphere-fluid"></canvas></div>
       <div class="about shell section">
         <div class="about-lead" data-reveal>
           <h2 id="about-title">About me</h2>
@@ -103,7 +98,6 @@
       </div>
     </section>
     <section class="contact section" id="contact" aria-labelledby="contact-title">
-      <div class="atmosphere" aria-hidden="true"><div class="atmosphere-fog"></div><canvas class="atmosphere-fluid"></canvas></div>
       <div class="contact-content shell">
         <h2 id="contact-title" data-reveal>Get in touch</h2>
         <div class="contact-action" data-reveal>
