@@ -127,9 +127,12 @@
     last = 0,
     frame = 0;
   const compact = matchMedia("(pointer: coarse), (max-width: 48rem)");
+  let generation = 0;
   function resize() {
+    generation++;
+    pixels = null;
     const scale = compact.matches
-      ? 144 / Math.max(innerWidth,innerHeight)
+      ? 144 / Math.max(innerWidth, innerHeight)
       : Math.min(258 / innerWidth, 220 / innerHeight);
     canvas.width = Math.round(innerWidth * scale);
     canvas.height = Math.round(innerHeight * scale);
@@ -139,205 +142,107 @@
       image: brush.createImageData(canvas.width, canvas.height),
     };
   }
-  resize();
   window.addEventListener("resize", () => {
     if (Math.abs(canvas.width / canvas.height - innerWidth / innerHeight) > 0.1)
       resize();
     prevScroll = -1;
+    schedule();
   });
-  // Grid velocities in cells per 33 ms. Pressure removes compression,
-  // and vorticity confinement restores curls lost to interpolation.
-  // Split the disappearing rim into rotating plumes in the same velocity
-  // field as the pointer. Integrate by scroll distance, not frame count.
-  let release = 0;
-  function shedLight(w, h, a, u, v) {
-    const rect = scene.getBoundingClientRect();
-    const cx = ((rect.left + rect.width / 2) * w) / innerWidth;
-    const cy = ((rect.top + rect.height / 2) * h) / innerHeight;
-    const radius = (rect.width * 0.212 * w) / innerWidth;
-    const progress = Math.min(1, scrollY / (innerHeight * 0.66));
-    const width = Math.max(2, radius * (0.115 + 0.105 * progress));
-    const reach = Math.ceil(width * 2);
-    const amount = Math.min(0.45, release * 2.5);
-    release *= 0.46;
-    for (let n = 0; n < 42; n++) {
-      const angle = (n * Math.PI) / 21 + progress * 2;
-      const wave = Math.sin(angle * 5 - progress * 9);
-      const d = radius * (1 + 0.16 * progress * wave);
-      const dx = Math.cos(angle),
-        dy = Math.sin(angle);
-      const x = cx + d * dx,
-        y = cy + d * dy;
-      const hue = angle + progress * 3;
-      const rgb = [0, -2.094, 2.094].map(
-        (off) => 0.085 + 0.915 * (0.5 + 0.5 * Math.cos(hue + off)) ** 2,
+  let release = 0,
+    origin = null,
+    worker = null,
+    busy = false,
+    pixels;
+  // One pending frame at most. A slow device picks up the newest gesture
+  // instead of replaying queued scroll events.
+  if (compact.matches && window.Worker && location.protocol !== "file:") {
+    try {
+      worker = new Worker("smoke-flow.js");
+      worker.onmessage = ({ data }) => {
+        busy = false;
+        if (data.generation !== generation) return;
+        pixels = data.pixels;
+        if (root.dataset.motion === "on")
+          brush.putImageData(
+            new ImageData(pixels, canvas.width, canvas.height),
+            0,
+            0,
+          );
+      };
+      worker.onerror = () => {
+        worker.terminate();
+        worker = null;
+        busy = false;
+      };
+    } catch {
+      worker = null;
+    }
+  }
+  function renderSmoke(dt) {
+    let plume;
+    if (release > 0.001) {
+      const { left, top, width, height } = scene.getBoundingClientRect();
+      plume = {
+        rect: { left, top, width, height },
+        innerWidth,
+        innerHeight,
+        scrollY,
+        release,
+      };
+      release *= 0.46;
+    }
+    const input = { dt, targetX, targetY, energy, plume, origin };
+    origin = null;
+    if (worker) {
+      pixels ??= new Uint8ClampedArray(canvas.width * canvas.height * 4);
+      worker.postMessage(
+        {
+          ...input,
+          pixels,
+          generation,
+          width: canvas.width,
+          height: canvas.height,
+        },
+        [pixels.buffer],
       );
-      const strength = amount * (0.52 + 0.48 * wave);
-      for (
-        let j = Math.max(1, Math.floor(y - reach));
-        j < Math.min(h - 1, y + reach);
-        j++
-      ) {
-        for (
-          let l = Math.max(1, Math.floor(x - reach));
-          l < Math.min(w - 1, x + reach);
-          l++
-        ) {
-          const i = j * w + l;
-          const ink =
-            strength *
-            Math.exp(-((l - x) ** 2 + (j - y) ** 2) / (width * width));
-          u[i] += ink * (dx * wave * 4 - dy * 4 - 2);
-          v[i] += ink * (dy * wave * 4 + dx * 4 + 1.9);
-          for (let c = 0; c < 3; c++) {
-            const k = i * 5 + 2 + c;
-            a[k] += 0.62 * ink * (rgb[c] - a[k] * 0.8);
-          }
-        }
-      }
+      pixels = null;
+      busy = true;
+    } else {
+      stir(field, input);
+      brush.putImageData(field.image, 0, 0);
     }
   }
-  function stir(field, dt) {
-    const { image } = field;
-    const { width: w, height: h, data } = image;
-    const count = w * h,
-      step = dt / 33;
-    if (!field.u) {
-      for (const k of ["u", "v", "pressure", "curl", "div"])
-        field[k] = new Float32Array(count);
-      field.a = new Float32Array(count * 5);
-      field.b = new Float32Array(count * 5);
-      field.x = targetX;
-      field.y = targetY;
-      field.phase = 0;
-    }
-    const { a, b, u, v, pressure: p, curl, div } = field;
-    const x0 = ((1 + field.x) * w) / 2,
-      y0 = ((1 + field.y) * h) / 2;
-    const dx = ((targetX - field.x) * w) / 2,
-      dy = ((targetY - field.y) * h) / 2;
-    field.x = targetX;
-    field.y = targetY;
-    const speed = Math.hypot(dx, dy),
-      scale = Math.min(w, h);
-    const radius = scale * (0.05 + 0.04 * energy);
-    const hue = (field.phase += (speed / scale) * 1.85);
-    const color = [0, -2.094, 2.094].map(
-      (offset) => 0.14 + 0.86 * (0.5 + 0.5 * Math.cos(hue + offset + 3)) ** 1.6,
-    );
-    const drag = Math.exp(-dt / 1960),
-      fade = Math.exp(-dt / 3250);
-    const strength = Math.min(1, speed / (radius * 0.73));
-    const push = (0.28 * Math.min(1, radius / (speed + 0.001))) / step;
-    const inv = 1 / (speed * speed + 0.0001);
-    // Deposit a ribbon along the whole sampled gesture, including fast swipes.
-    for (let j = 0, i = 0; j < h; j++) {
-      for (let l = 0; l < w; l++, i++) {
-        const x = l - x0,
-          y = j - y0;
-        const f = Math.min(1, Math.max(0, (x * dx + y * dy) * inv));
-        const r = ((x - f * dx) ** 2 + (y - f * dy) ** 2) / (radius * radius);
-        const force = r < 12 ? Math.exp(-r * 0.7) * push : 0;
-        const k = 5 * i;
-        const rx = (x - f * dx) / radius,
-          ry = (y - f * dy) / radius;
-        const wake =
-          (dx * ry - dy * rx) * 0.96 +
-          speed * 0.56 * Math.sin(hue * 2.4 + Math.sin(hue));
-        u[i] = a[k] * drag + (dx - ry * wake) * force;
-        v[i] =
-          a[k + 1] * drag +
-          (dy + rx * wake) * force -
-          0.019 * step * (a[k + 2] + a[k + 3] + a[k + 4]);
-        if (r < 8 && strength > 0) {
-          const ink =
-            strength * (0.39 * Math.exp(-r * 0.52) + 0.5 * Math.exp(-r * 11));
-          for (let c = 0; c < 3; c++)
-            a[k + 2 + c] += ink * (color[c] - a[k + 2 + c] * 0.74);
-        }
-      }
-    }
-    if (release > 0.001) shedLight(w, h, a, u, v);
-    const end = count - w - 1;
-    // No through-flow or wraparound at the viewport edges.
-    for (let i = 0; i < count; i += w) {
-      u[i] = v[i] = u[i + w - 1] = v[i + w - 1] = 0;
-    }
-    for (let i = w + 1; i < end; i++) {
-      if (i % w === 0 || i % w === w - 1) continue;
-      curl[i] = 0.5 * (v[i + 1] - v[i - 1] - u[i + w] + u[i - w]);
-    }
-    for (let i = w + 1; i < end; i++) {
-      if (i % w === 0 || i % w === w - 1) continue;
-      const gx = Math.abs(curl[i + 1]) - Math.abs(curl[i - 1]);
-      const gy = Math.abs(curl[i + w]) - Math.abs(curl[i - w]);
-      const spin =
-        (0.285 * step * curl[i]) / Math.sqrt(gx * gx + gy * gy + 0.00001);
-      u[i] += gy * spin;
-      v[i] -= gx * spin;
-    }
-    for (let i = w + 1; i < end; i++) {
-      if (i % w === 0 || i % w === w - 1) continue;
-      div[i] = 0.5 * (u[i + 1] - u[i - 1] + v[i + w] - v[i - w]);
-      p[i] *= 0.8;
-    }
-    for (let pass = 0; pass < 10; pass++) {
-      for (let j = 1; j < h - 1; j++) {
-        for (let i = j * w + 1; i < (j + 1) * w - 1; i++)
-          p[i] = 0.25 * (p[i - 1] + p[i + 1] + p[i - w] + p[i + w] - div[i]);
-      }
-    }
-    for (let j = 1; j < h - 1; j++) {
-      for (let i = j * w + 1; i < (j + 1) * w - 1; i++) {
-        a[i * 5] = Math.max(
-          -6,
-          Math.min(6, u[i] - 0.5 * (p[i + 1] - p[i - 1])),
-        );
-        a[i * 5 + 1] = Math.max(
-          -6,
-          Math.min(6, v[i] - 0.5 * (p[i + w] - p[i - w])),
-        );
-      }
-    }
-    // Trace backwards through the projected flow and carry the smoke along.
-    for (let j = 1; j < h - 1; j++) {
-      for (let l = 1; l < w - 1; l++) {
-        const i = j * w + l,
-          k = 5 * i;
-        const x = Math.max(0, Math.min(w - 1.001, l - a[k] * step));
-        const y = Math.max(0, Math.min(h - 1.001, j - a[k + 1] * step));
-        const fx = x - (x | 0),
-          fy = y - (y | 0);
-        const m = 5 * ((y | 0) * w + (x | 0)),
-          n = m + 5 * w;
-        for (let c = 0; c < 5; c++) {
-          const value =
-            (1 - fy) * (a[m + c] * (1 - fx) + a[m + c + 5] * fx) +
-            fy * (a[n + c] * (1 - fx) + a[n + c + 5] * fx);
-          b[k + c] = c < 2 ? value : value * fade;
-          if (c >= 2) data[4 * i + c - 2] = 235 * b[k + c];
-        }
-        data[i * 4 + 3] = 237;
-      }
-    }
-    field.a = b;
-    field.b = a;
-    brush.putImageData(image, 0, 0);
-  }
+  resize();
   const projects = [...document.querySelectorAll(".project")];
   const scene = document.querySelector(".hero-scene");
 
+  let gesture = null;
+  function schedule() {
+    if (!frame && !document.hidden && root.dataset.motion === "on")
+      frame = requestAnimationFrame(paint);
+  }
+  window.addEventListener("scroll", schedule, { passive: true });
   function paint(time) {
     frame = 0;
     if (root.dataset.motion !== "on" || document.hidden) return;
-    if (scrollY < innerHeight * .66 && time - lastOrbit >= (heat > 0.08 ? 15 : 30)) {
+    if (gesture) {
+      const { px, py, x, y, start } = gesture;
+      gesture = null;
+      steer(px, py, start);
+      scene.style.setProperty("--dx", x * 10 + "px");
+      scene.style.setProperty("--dy", y * 8 + "px");
+    }
+    if (
+      scrollY < innerHeight * 0.66 &&
+      time - lastOrbit >= (heat > 0.08 ? 15 : 30)
+    ) {
       orbitFrame(time);
       lastOrbit = time;
     }
     const dt = Math.min(64, time - last);
-    if (time < activeUntil && dt >= 30) {
+    if (!busy && time < activeUntil && dt >= 30) {
       energy *= Math.exp(-dt / 2300);
-      stir(field, dt);
+      renderSmoke(dt);
       last = time;
     }
     if (scrollY !== prevScroll) {
@@ -375,7 +280,7 @@
         );
       });
     }
-    frame = requestAnimationFrame(paint);
+    if (time < activeUntil || scrollY < innerHeight * 0.66) schedule();
   }
   function point(e, start = false) {
     if (root.dataset.motion !== "on") return;
@@ -385,12 +290,18 @@
       if (activeUntil) resize();
       start = true;
     }
-    const visible = scrollY < innerHeight * .66;
-    if (visible) steer(e.clientX, e.clientY, start);
+    const visible = scrollY < innerHeight * 0.66;
+    if (visible)
+      gesture = {
+        px: e.clientX,
+        py: e.clientY,
+        x,
+        y,
+        start: start || gesture?.start,
+      };
     activeUntil = performance.now() + 15000;
     if (start) {
-      field.x = x;
-      field.y = y;
+      origin = { x, y };
     }
     energy = Math.min(
       1,
@@ -398,9 +309,7 @@
     );
     targetX = x;
     targetY = y;
-    if (!visible) return;
-    scene.style.setProperty("--dx", x * 10 + "px");
-    scene.style.setProperty("--dy", y * 8 + "px");
+    schedule();
   }
   window.addEventListener(
     "pointermove",
